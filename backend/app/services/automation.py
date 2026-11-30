@@ -365,8 +365,8 @@ def _pending_files(db: Session, p: Pipeline) -> int:
 def has_new_data(db: Session, p: Pipeline) -> tuple[bool, str]:
     """Did any input change since the last successful run?"""
     graph = _graph(db, p)
-    if any(n["type"] == "subpipeline" for n in graph["nodes"]):
-        return True, "sub-pipeline: always read"
+    if any(n["type"] in ("source_input", "subpipeline") for n in graph["nodes"]):
+        return True, "external source: always read"
     last = db.scalar(select(PipelineRun).where(PipelineRun.pipeline_id == p.id, PipelineRun.status == "succeeded")
                      .order_by(PipelineRun.queued_at.desc()).limit(1))
     if last is None:

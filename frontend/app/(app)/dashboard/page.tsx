@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CalendarClock, CheckCircle2, Database, GitBranch, Layers, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Cable, CalendarClock, CheckCircle2, Database, DownloadCloud, GitBranch, Layers, Radio, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import useSWR from "swr";
 import { ScoreBar, ScoreRing } from "@/components/data/RunParts";
@@ -16,7 +16,7 @@ const LAYERS = [
   { key: "gold", label: "Gold", text: "business-ready", tone: "text-yellow-300", bar: "bg-yellow-300" },
 ] as const;
 const DIMENSIONS = ["completeness", "validity", "uniqueness", "consistency", "freshness"];
-const COMPONENT_LABELS: Record<string, string> = { database: "PostgreSQL", object_storage: "MinIO", job_queue: "Redis / worker queue" };
+const COMPONENT_LABELS: Record<string, string> = { database: "PostgreSQL", object_storage: "MinIO", job_queue: "Redis / worker queue", kafka: "Kafka" };
 
 export default function DashboardPage() {
   const { me } = useAuth();
@@ -27,7 +27,10 @@ export default function DashboardPage() {
   if (!d) return <LoadingState />;
   const totalRows = Object.values(d.layers).reduce((s, l) => s + l.rows, 0);
   const att = d.attention;
-  const alerts = att.recurring_failures.length + att.stuck_runs.length + att.low_quality_datasets.length;
+  const alerts = att.recurring_failures.length + att.stuck_runs.length + att.low_quality_datasets.length + att.failing_ingestion_jobs.length;
+  const ing = d.ingestion;
+  const srcTotal = Object.values(d.sources).reduce((a, b) => a + b, 0);
+  const stream = d.streaming.current;
 
   return (
     <PageContainer>
@@ -46,6 +49,17 @@ export default function DashboardPage() {
           sub={`${d.quality.datasets_scored} dataset(s) checked`} />
         <Kpi label="Open anomalies" icon={AlertTriangle} value={compact(d.quality.open_issues)} subTone={d.quality.open_by_severity.high ? "red" : "muted"}
           sub={`${d.quality.open_by_severity.high ?? 0} high · ${d.quality.open_by_severity.medium ?? 0} medium · ${d.quality.open_by_severity.low ?? 0} low`} />
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Kpi label="Data sources" icon={Cable} value={compact(srcTotal)} subTone={d.sources.error ? "red" : "muted"}
+          sub={`${d.sources.active ?? 0} active${d.sources.error ? ` · ${d.sources.error} in error` : ""}`} />
+        <Kpi label="Ingestion (7 days)" icon={DownloadCloud} value={pct(ing.success_rate)} subTone={ing.success_rate !== null && ing.success_rate < 90 ? "red" : "green"}
+          sub={`${ing.total} runs · ${compact(ing.records_loaded)} rows loaded`} />
+        <Kpi label="Scheduled loads" value={compact(ing.jobs.scheduled)} sub={`${ing.jobs.active} active job(s) of ${ing.jobs.total}`} />
+        <Kpi label="Kafka streaming" icon={Radio} value={stream.total_lag == null ? "—" : `${compact(stream.total_lag)} lag`}
+          subTone={d.streaming.sampler.running ? "muted" : "red"}
+          sub={d.streaming.sampler.running ? `${stream.produced_per_s ?? 0} msg/s in · ${stream.consumed_per_s ?? 0} msg/s out` : "stream tick not running"} />
       </div>
 
       {!!d.automation?.automated && (
@@ -117,6 +131,10 @@ export default function DashboardPage() {
               {att.stuck_runs.map((r) => (
                 <li key={r.id}><Link href={`/runs/${r.id}`} className="text-white hover:text-orbit-purpleLight">{r.pipeline_name}</Link>
                   <span className="text-orbit-amber"> {r.reason}</span></li>
+              ))}
+              {att.failing_ingestion_jobs.map((j) => (
+                <li key={j.job_id}><Link href={`/ingestion/runs/${j.last_run_id}`} className="text-white hover:text-orbit-purpleLight">{j.name}</Link>
+                  <span className="text-orbit-redLight"> ingestion failed {j.streak}× in a row</span></li>
               ))}
               {att.low_quality_datasets.map((x) => (
                 <li key={x.id}><Link href={`/quality?tab=rules&dataset=${x.id}`} className="font-mono text-white hover:text-orbit-purpleLight">{x.qualified_name}</Link>

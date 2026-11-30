@@ -1,6 +1,7 @@
-"""Source nodes beyond `dataset_input`: incremental reads, file drops, calendars, sub-pipelines.
+"""Source nodes beyond `dataset_input`: incremental reads, external sources, file drops, calendars, sub-pipelines.
 
-They run before the DuckDB lockdown (they read object storage or other pipelines).
+They run before the DuckDB lockdown (they read object storage, external systems or other pipelines). In a dry run
+(validation) no external system is contacted: the discovered schema is used instead.
 """
 from __future__ import annotations
 
@@ -89,6 +90,55 @@ def incremental_input(eng: DuckDBEngine, node: dict):
     res = NodeResult(rows=rows, schema=[{"name": k, "type": v} for k, v in eng.schemas[nid].items()],
                      message=f"{ds.qualified_name} v{dv.version} · " + (f"{wcol} > {last}" if last else "first run: all rows"))
     return res, (ds, dv)
+
+
+# ── external source (PostgreSQL / MySQL / REST / Kafka) ─────────────────
+def source_input(eng: DuckDBEngine, node: dict) -> NodeResult:
+    from app.ingestion.schema import snake_case
+    from app.models import DataSource, SourceObject
+    from app.services.ingestion import _normalise, object_label
+    from app.services.sources import connector_for
+
+    nid, c = node["id"], node.get("config", {})
+    src = eng.db.get(DataSource, c.get("source_id") or "")
+    if src is None:
+        raise NodeError(nid, "Select a data source", "source_id")
+    obj = eng.db.get(SourceObject, c.get("object_id") or "")
+    if obj is None or obj.source_id != src.id:
+        raise NodeError(nid, "Select a table / endpoint / topic of this source (run discovery on the source first)", "object_id")
+    mode = c.get("mode") or "full"
+    if mode not in ("full", "incremental"):
+        raise NodeError(nid, "Mode must be full or incremental", "mode")
+    wcol = c.get("watermark_column") or None
+    if mode == "incremental" and src.connector_type != "kafka" and not wcol:
+        raise NodeError(nid, "Incremental reads need a watermark column (e.g. updated_at)", "watermark_column")
+    bronze = c.get("bronze_name") or snake_case(f"{src.name}_{object_label(obj)}")
+    try:
+        catalog.validate_dataset_name(bronze)
+    except Exception as exc:  # noqa: BLE001
+        raise NodeError(nid, f"Bronze dataset name: {getattr(exc, 'message', exc)}", "bronze_name") from exc
+    if eng.dry:
+        res = eng.load_arrow(nid, _normalise(_empty([{"name": col["name"], "type": col.get("type")} for col in obj.schema or []])))
+        res.message = f"{src.name} · {obj.name} (schema from discovery)"
+        return res
+    if src.status != "active":
+        raise NodeError(nid, f"Source '{src.name}' is not active — test it first", "source_id")
+    last = eng.node_state(nid).get("watermark") if mode == "incremental" else None
+    try:
+        read = connector_for(src).read(obj.name, watermark_column=wcol if mode == "incremental" else None,
+                                       watermark_value=last, limit=eng.sample_rows)
+    except Exception as exc:  # noqa: BLE001 - connector errors are readable
+        raise NodeError(nid, f"Reading {src.name} failed: {exc}", "source_id") from exc
+    table = _normalise(read.table)
+    res = eng.load_arrow(nid, table)
+    res.message = f"{src.name} · {obj.name} · {mode}" + (f" since {last}" if last else "")
+    if eng.real:
+        eng.new_data.append(table.num_rows > 0)
+        eng.bronze.append({"node_id": nid, "name": bronze, "table": table, "source": src.name, "source_id": src.id,
+                           "append": mode == "incremental", "ack": read.ack, "quarantined": len(read.quarantined)})
+        if read.watermark_max:
+            eng.state_updates[nid] = {"watermark": read.watermark_max}
+    return res
 
 
 # ── file drop folder ───────────────────────────────────────────────────

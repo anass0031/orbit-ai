@@ -115,7 +115,7 @@ def lineage(dataset_id: str, version: int | None = Query(None, ge=1), db: Sessio
             produced.append({"dataset_id": other.id, "qualified_name": other.qualified_name, "version": cur.version, "from_version": max(used)})
     return {"dataset": ds.qualified_name, "version": dv.version if dv else None, "sources": (dv.lineage or []) if dv else [],
             "produced": sorted(produced, key=lambda x: x["qualified_name"]), "pipeline_run_id": dv.pipeline_run_id if dv else None,
-            "source_import_id": dv.source_import_id if dv else None}
+            "source_import_id": dv.source_import_id if dv else None, "ingestion_run_id": dv.ingestion_run_id if dv else None}
 
 
 @router.get("/{dataset_id}/model", summary="Place of a Gold dataset in the star schema: role, keys, dimensions and facts")

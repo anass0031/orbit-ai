@@ -183,7 +183,7 @@ export default function RunDetailPage() {
 
       {(run.artifacts?.length ?? 0) > 0 && (
         <Card>
-          <CardHeader title="Deliveries" subtitle="Files, APIs and e-mails sent after the datasets were written" />
+          <CardHeader title="Deliveries" subtitle="Files, databases, APIs, Kafka and e-mails sent after the datasets were written" />
           <Artifacts runId={run.id} items={run.artifacts!} />
         </Card>
       )}

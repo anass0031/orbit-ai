@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.models import Dataset, Pipeline, PipelineVersion
 from app.processing.spec import Issue, nodes_by_id, topo_order
 
-RAW_SOURCES = {"file_drop_input"}
+RAW_SOURCES = {"file_drop_input", "source_input"}
 MAX_DEPTH = 3
 MODEL_ROLES = ("fact", "dimension", "mart")
 
@@ -151,6 +151,21 @@ def check(db: Session, graph: dict) -> list[Issue]:
         if node["type"] == "output":
             issues += _rule_issues(node["id"], (node.get("config") or {}).get("layer"), paths.get(node["id"], set()))
             issues += _model_issues(db, graph, node)
+        if node["type"] == "warehouse_publish":
+            issues += _warehouse_issues(graph, node)
+    return issues
+
+
+def _warehouse_issues(graph: dict, node: dict) -> list[Issue]:
+    by_id = nodes_by_id(graph)
+    ups = [by_id[e["source"]] for e in graph.get("edges", []) if e["target"] == node["id"] and e["source"] in by_id]
+    issues = [Issue(node["id"], f"'{u.get('label') or u['id']}' is not a Gold output with a role in the data model")
+              for u in ups if u["type"] != "output" or u["config"].get("layer") != "gold" or not u["config"].get("model_role")]
+    names = {u["config"].get("name") for u in ups if u["type"] == "output"}
+    for u in ups:
+        for rel in (u.get("config") or {}).get("relationships") or []:
+            if rel.get("dimension") not in names:
+                issues.append(Issue(node["id"], f"Connect the dimension gold.{rel.get('dimension')} too: it is used by gold.{u['config'].get('name')}"))
     return issues
 
 

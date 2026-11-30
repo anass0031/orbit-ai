@@ -2,19 +2,19 @@
 
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import {
-  ArrowDownUp, CalendarDays, Code2, Columns3, Combine, Copy, Database, FileOutput, Filter,
-  FlaskConical, FolderInput, GitBranch, GitCompare, GitMerge, History, KeyRound, Layers, ListRestart, Mail, Merge, PenLine, Repeat,
-  Rows3, ScanSearch, Send, ShieldCheck, Sigma, SplitSquareHorizontal, Table2, Terminal, Wand2, Workflow, type LucideIcon,
+  ArrowDownUp, CalendarDays, Code2, Columns3, Combine, Copy, Database, DownloadCloud, FileOutput, Filter,
+  FlaskConical, FolderInput, GitBranch, GitCompare, GitMerge, History, KeyRound, Layers, ListRestart, Mail, Merge, PenLine, Radio, Repeat,
+  Rows3, ScanSearch, Send, ShieldCheck, Sigma, SplitSquareHorizontal, Table2, Terminal, Warehouse, Wand2, Workflow, type LucideIcon,
 } from "lucide-react";
 import React from "react";
 import { cn } from "@/components/ui";
 
 export type NodeType =
-  | "dataset_input" | "incremental_input" | "file_drop_input" | "date_dimension" | "subpipeline"
+  | "dataset_input" | "incremental_input" | "source_input" | "file_drop_input" | "date_dimension" | "subpipeline"
   | "filter" | "select" | "sql" | "join" | "union" | "aggregate" | "dedupe" | "clean" | "fill_missing" | "derived_column"
   | "split_column" | "merge_columns" | "lookup" | "sort_limit" | "pivot" | "unpivot" | "window" | "scd2" | "surrogate_key" | "python"
   | "quality_check" | "schema_check" | "data_compare" | "anomaly_detection" | "branch"
-  | "output" | "export_file" | "rest_output" | "email_report";
+  | "output" | "warehouse_publish" | "export_file" | "database_output" | "rest_output" | "kafka_output" | "email_report";
 
 export type Category = "SOURCES" | "TRANSFORM" | "QUALITY" | "DESTINATIONS";
 
@@ -37,6 +37,7 @@ const B = {
 export const NODE_META: Record<NodeType, { label: string; icon: LucideIcon; category: Category; badge: string; help: string }> = {
   dataset_input: { label: "Dataset input", icon: Database, category: "SOURCES", badge: B.src, help: "Reads a Bronze/Silver/Gold dataset version." },
   incremental_input: { label: "Incremental input", icon: ListRestart, category: "SOURCES", badge: B.src, help: "Reads only the rows added since the last successful run (watermark column)." },
+  source_input: { label: "Source connector", icon: Radio, category: "SOURCES", badge: B.src, help: "Reads a PostgreSQL / MySQL / REST / Kafka source directly; a Bronze copy is kept." },
   file_drop_input: { label: "File drop folder", icon: FolderInput, category: "SOURCES", badge: B.src, help: "Reads every new file dropped in a folder (CSV, Excel, JSON, Parquet)." },
   date_dimension: { label: "Date dimension", icon: CalendarDays, category: "SOURCES", badge: B.src, help: "Generates a calendar table: day, week, month, quarter, holidays." },
   subpipeline: { label: "Sub-pipeline", icon: Workflow, category: "SOURCES", badge: B.src, help: "Runs another published pipeline and uses one of its steps." },
@@ -67,13 +68,16 @@ export const NODE_META: Record<NodeType, { label: string; icon: LucideIcon; cate
   branch: { label: "Branch (if / else)", icon: GitBranch, category: "QUALITY", badge: B.q, help: "Rows matching the condition go to the 'true' port, the others to 'false'." },
   output: { label: "Dataset output", icon: Layers, category: "DESTINATIONS", badge: B.out, help: "Writes a Silver or Gold version: overwrite, append or upsert." },
   export_file: { label: "Export file", icon: FileOutput, category: "DESTINATIONS", badge: B.out, help: "CSV / Excel / JSON / Parquet file with a download link (MinIO)." },
+  database_output: { label: "Database output", icon: DownloadCloud, category: "DESTINATIONS", badge: B.out, help: "Writes into a PostgreSQL / MySQL table: insert, replace or upsert." },
   rest_output: { label: "REST API output", icon: Send, category: "DESTINATIONS", badge: B.out, help: "Sends the rows to an external API or webhook (JSON)." },
+  kafka_output: { label: "Kafka output", icon: Radio, category: "DESTINATIONS", badge: B.out, help: "Publishes each row as a JSON message on a topic." },
+  warehouse_publish: { label: "Warehouse publish", icon: Warehouse, category: "DESTINATIONS", badge: B.out, help: "Copies the star schema into the PostgreSQL warehouse in one transaction, then checks the totals." },
   email_report: { label: "Email report", icon: Mail, category: "DESTINATIONS", badge: B.out, help: "Sends a table or a CSV attachment by e-mail." },
 };
 
-export const SOURCE_TYPES: NodeType[] = ["dataset_input", "incremental_input", "file_drop_input", "date_dimension", "subpipeline"];
+export const SOURCE_TYPES: NodeType[] = ["dataset_input", "incremental_input", "source_input", "file_drop_input", "date_dimension", "subpipeline"];
 // destinations whose rows leave the pipeline (no output port)
-export const TERMINAL_TYPES: NodeType[] = ["export_file", "rest_output", "email_report"];
+export const TERMINAL_TYPES: NodeType[] = ["warehouse_publish", "export_file", "database_output", "rest_output", "kafka_output", "email_report"];
 
 const STATUS_STYLE: Record<string, string> = {
   running: "bg-orbit-purple/20 text-orbit-purpleLight border-orbit-purple/40 animate-pulse",
@@ -136,6 +140,7 @@ export function defaultConfig(type: NodeType): Record<string, unknown> {
     case "quality_check": return { rules: [{ type: "not_null", column: "", on_failure: "fail" }] };
     case "output": return { layer: "silver", name: "", mode: "overwrite" };
     case "incremental_input": return { dataset_id: "", watermark_column: "" };
+    case "source_input": return { source_id: "", object_id: "", mode: "full" };
     case "file_drop_input": return { folder: "", pattern: "*", max_files: 50 };
     case "date_dimension": return { start: "{{start_date}}", end: "{{end_date}}", holidays: "fr", custom_holidays: [] };
     case "subpipeline": return { pipeline_id: "", node_id: "" };
@@ -157,7 +162,10 @@ export function defaultConfig(type: NodeType): Record<string, unknown> {
     case "anomaly_detection": return { column: "", method: "zscore", threshold: 3, action: "flag", flag_column: "is_anomaly", group_by: [] };
     case "branch": return { condition: "" };
     case "export_file": return { format: "csv", filename: "export_{{run_date}}" };
+    case "database_output": return { source_id: "", schema: "", table: "", mode: "insert", keys: [] };
     case "rest_output": return { url: "", method: "POST", batch_size: 500, mode: "batch", headers: [] };
+    case "kafka_output": return { topic: "", key_column: "" };
+    case "warehouse_publish": return {};
     case "email_report": return { to: "", subject: "Pipeline report {{run_date}}", include: "table", max_rows: 50, message: "" };
     default: return {};
   }

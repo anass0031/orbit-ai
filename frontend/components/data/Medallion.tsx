@@ -71,7 +71,8 @@ export function LineagePanel({ ds, version }: { ds: Dataset; version: number }) 
           {data.sources.map((s) => <DatasetLink key={s.dataset_id + s.version} id={s.dataset_id} name={s.qualified_name} version={s.version} />)}
           {data.pipeline_run_id && <Link href={`/runs/${data.pipeline_run_id}`} className="block text-xs text-orbit-purpleLight hover:underline py-1">Pipeline run</Link>}
           {data.source_import_id && <Link href={`/imports/${data.source_import_id}`} className="block text-xs text-orbit-purpleLight hover:underline py-1">File import</Link>}
-          {!data.sources.length && !data.pipeline_run_id && !data.source_import_id && <div className="text-xs text-orbit-subtle">No recorded source.</div>}
+          {data.ingestion_run_id && <Link href={`/ingestion/runs/${data.ingestion_run_id}`} className="block text-xs text-orbit-purpleLight hover:underline py-1">Ingestion run</Link>}
+          {!data.sources.length && !data.pipeline_run_id && !data.source_import_id && !data.ingestion_run_id && <div className="text-xs text-orbit-subtle">No recorded source.</div>}
         </div>
         <ArrowRight className="hidden md:block w-4 h-4 text-orbit-subtle mt-6" />
         <div>

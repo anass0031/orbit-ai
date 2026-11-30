@@ -58,7 +58,9 @@ function subtitleFor(n: { type: NodeType; config: Record<string, unknown> }, dat
     case "derived_column": return ((c.columns as { name: string }[]) || []).map((x) => x.name).filter(Boolean).join(", ") || "new columns";
     case "export_file": return `${c.filename || "export"}.${c.format || "csv"}`;
     case "email_report": return String(c.to || "recipients…").slice(0, 28);
+    case "kafka_output": return String(c.topic || "topic…");
     case "rest_output": return String(c.url || c.path || "endpoint…").replace(/^https?:\/\//, "").slice(0, 28);
+    case "database_output": return c.table ? `${c.table} · ${c.mode || "insert"}` : "choose a table";
     case "sort_limit": return c.limit ? `top ${c.limit}` : "sort";
     case "scd2": return c.target_name ? `history of ${c.target_name}` : "history";
     default: return NODE_META[n.type]?.label || n.type;
@@ -174,7 +176,7 @@ function Editor() {
     const sel = nodes.find((n) => n.id === selectedId);
     const pos = sel ? { x: sel.position.x + 240, y: sel.position.y } : flow.screenToFlowPosition({ x: window.innerWidth / 2 - 100, y: window.innerHeight / 2 - 60 });
     setNodes((ns) => [...ns, { id: nid, type: "pipeline", position: pos, data: { type, label: NODE_META[type].label, config: defaultConfig(type) } }]);
-    const canFeed = sel && !TERMINAL_TYPES.includes(sel.data.type) && sel.data.type !== "output" && NODE_META[type].category !== "SOURCES";
+    const canFeed = sel && !TERMINAL_TYPES.includes(sel.data.type) && (sel.data.type !== "output" || type === "warehouse_publish") && NODE_META[type].category !== "SOURCES";
     if (sel && canFeed) setEdges((es) => [...es, { id: `e_${Date.now().toString(36)}`, source: sel.id, target: nid, ...(sel.data.type === "branch" ? { sourceHandle: "true" } : {}) }]);
     setSelectedId(nid);
   };

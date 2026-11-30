@@ -2,7 +2,7 @@
 
 Every node is materialised as a DuckDB table `t_<node>`, in topological order (a Branch node also produces
 `t_<node>__true` and `t_<node>__false`, one per port).
-1. Source nodes are loaded first (lakehouse datasets, dropped files, sub-pipelines, calendars).
+1. Source nodes are loaded first (lakehouse datasets, external sources, dropped files, sub-pipelines, calendars).
 2. Then external access is disabled and the configuration locked: user expressions / SQL can only see the
    pipeline's own tables — no files, no network, no settings changes.
 
@@ -10,9 +10,9 @@ Every node is materialised as a DuckDB table `t_<node>`, in topological order (a
 `sample_rows=N`  → preview on the first N rows of each input.
 `sample_rows=None` → real execution.
 
-The engine never writes anything: it returns the tables to write (dataset outputs), the side effects to perform
-(exports, deliveries) and the node state to keep for the next run (watermarks, processed files, schema / row-count
-baselines). The pipeline service does the writing.
+The engine never writes anything: it returns the tables to write (dataset outputs, Bronze copies of external
+sources), the side effects to perform (exports, deliveries) and the node state to keep for the next run
+(watermarks, processed files, schema / row-count baselines). The pipeline service does the writing.
 """
 from __future__ import annotations
 
@@ -87,6 +87,7 @@ class EngineResult:
     inputs: list[tuple[str, Dataset, DatasetVersion]]
     quarantined: list[tuple[dict, pa.Table]]  # (quality node, rows set aside)
     effects: list[tuple[dict, pa.Table]] = field(default_factory=list)  # (destination node, its input rows)
+    bronze: list[dict] = field(default_factory=list)  # external source reads to keep in Bronze
     state: dict[str, dict] = field(default_factory=dict)  # node id -> state for the next run
     new_data: bool = True  # False when every incremental / file-drop source had nothing new
     lineage: dict[str, list] = field(default_factory=dict)  # source node id -> [(dataset, version)] it read
@@ -175,6 +176,7 @@ class DuckDBEngine:
         self.run_id = run_id
         self.pipeline_chain = pipeline_chain  # pipelines being executed above this one (sub-pipeline recursion guard)
         self.state_updates: dict[str, dict] = {}
+        self.bronze: list[dict] = []
         self.new_data: list[bool] = []
         self.lineage: dict[str, list] = {}
         self.dynamic: dict[str, str] = {}  # nodes whose output columns depend on the data (pivot) → later checks at run time
@@ -255,6 +257,8 @@ class DuckDBEngine:
         nid, t = node["id"], node["type"]
         if t == "incremental_input":
             return sources.incremental_input(self, node)
+        if t == "source_input":
+            return sources.source_input(self, node), None
         if t == "file_drop_input":
             return sources.file_drop_input(self, node), None
         if t == "date_dimension":
@@ -436,7 +440,7 @@ class DuckDBEngine:
         by_id = nodes_by_id(self.graph)
         results: dict[str, NodeResult] = {}
         inputs, outputs, quarantined, effects = [], [], [], []
-        # Phase 1: load the sources (they may read object storage or other pipelines)
+        # Phase 1: load the sources (they may read object storage, external systems or other pipelines)
         for nid in order:
             node = by_id[nid]
             if node["type"] not in SOURCE_TYPES:
@@ -477,7 +481,7 @@ class DuckDBEngine:
                 effects.append((node, self.arrow(nid)))
             self.on_node(nid, "succeeded", res)
         return EngineResult(nodes=results, outputs=outputs, inputs=inputs, quarantined=quarantined, effects=effects,
-                            state=self.state_updates,
+                            bronze=self.bronze, state=self.state_updates,
                             new_data=any(self.new_data) if self.new_data else True, lineage=self.lineage)
 
     def preview(self, node_id: str, limit: int = 50) -> dict:

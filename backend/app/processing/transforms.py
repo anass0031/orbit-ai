@@ -12,6 +12,7 @@ import pyarrow as pa
 
 from app.processing import params as P
 from app.processing.engine import (
+    IDENT,
     DuckDBEngine,
     NodeError,
     NodeResult,
@@ -574,16 +575,63 @@ def export_file(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
     return _pass(eng, nid, ups, f"{name}.{fmt}")
 
 
-def rest_output(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+def database_output(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    from app.models import DataSource
+
     nid, c = node["id"], node.get("config", {})
-    target = c.get("url") or ""
-    if not re.match(r"^https?://[^\s/$.?#].[^\s]*$", target):
-        raise NodeError(nid, "Give an http(s) URL", "url")
+    src = eng.db.get(DataSource, c.get("source_id") or "")
+    if src is None or src.connector_type not in ("postgres", "mysql"):
+        raise NodeError(nid, "Choose a PostgreSQL or MySQL source", "source_id")
+    if not src.write_enabled:
+        raise NodeError(nid, f"Writing to '{src.name}' is not allowed — an engineer must enable it on the source page", "source_id")
+    table = c.get("table") or ""
+    if not IDENT.match(table):
+        raise NodeError(nid, "Table name: letters, digits and _ (starts with a letter)", "table")
+    if c.get("schema") and not IDENT.match(c["schema"]):
+        raise NodeError(nid, "Invalid schema name", "schema")
+    mode = c.get("mode") or "insert"
+    if mode not in ("insert", "replace", "upsert"):
+        raise NodeError(nid, "Mode must be insert, replace or upsert", "mode")
+    if mode == "upsert":
+        if not c.get("keys"):
+            raise NodeError(nid, "Upsert needs the key column(s)", "keys")
+        _cols(nid, c["keys"], _schema(eng, ups), "keys")
+    return _pass(eng, nid, ups, f"{src.name} → {c.get('schema') + '.' if c.get('schema') else ''}{table} · {mode}")
+
+
+def rest_output(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    from app.models import DataSource
+
+    nid, c = node["id"], node.get("config", {})
+    if c.get("source_id"):
+        src = eng.db.get(DataSource, c["source_id"])
+        if src is None or src.connector_type != "rest_api":
+            raise NodeError(nid, "Choose a REST API source", "source_id")
+        target = f"{src.name}{c.get('path') or ''}"
+    else:
+        url = c.get("url") or ""
+        if not re.match(r"^https?://[^\s/$.?#].[^\s]*$", url):
+            raise NodeError(nid, "Give an http(s) URL, or choose a REST API source", "url")
+        target = url
     if (c.get("method") or "POST") not in ("POST", "PUT", "PATCH"):
         raise NodeError(nid, "Method must be POST, PUT or PATCH", "method")
     if not 1 <= int(c.get("batch_size") or 500) <= 10_000:
         raise NodeError(nid, "Batch size must be between 1 and 10,000", "batch_size")
     return _pass(eng, nid, ups, f"{c.get('method') or 'POST'} {target}")
+
+
+def kafka_output(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    nid, c = node["id"], node.get("config", {})
+    topic = c.get("topic") or ""
+    if not re.match(r"^[A-Za-z0-9._-]{1,200}$", topic):
+        raise NodeError(nid, "Topic: letters, digits, '.', '_' and '-'", "topic")
+    if c.get("key_column"):
+        col(nid, c["key_column"], _schema(eng, ups), "key_column")
+    return _pass(eng, nid, ups, f"topic {topic}")
+
+
+def warehouse_publish(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    return _pass(eng, node["id"], ups, f"{len(ups)} Gold table(s) → PostgreSQL warehouse")
 
 
 def email_report(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
@@ -608,5 +656,6 @@ BUILDERS = {
     "merge_columns": merge_columns, "lookup": lookup, "sort_limit": sort_limit, "pivot": pivot, "unpivot": unpivot,
     "window": window, "scd2": scd2, "surrogate_key": surrogate_key, "python": python,
     "schema_check": schema_check, "data_compare": data_compare, "anomaly_detection": anomaly_detection, "branch": branch,
-    "export_file": export_file, "rest_output": rest_output, "email_report": email_report,
+    "export_file": export_file, "database_output": database_output, "rest_output": rest_output,
+    "kafka_output": kafka_output, "warehouse_publish": warehouse_publish, "email_report": email_report,
 }

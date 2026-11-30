@@ -3,7 +3,7 @@
 Lifecycle: the visual editor saves a *draft* graph → `publish` validates it (dry run in DuckDB) and freezes it
 as version N → a *run* executes a snapshot of that version in the background (Celery worker) → the outputs
 are checked against their quality rules and written as new Silver / Gold dataset versions → the destination nodes
-(files, APIs, e-mail) are executed → automation decides what happens next
+(files, databases, APIs, Kafka, e-mail) are executed → automation decides what happens next
 (retry, notifications, dependent pipelines — see services/automation.py).
 """
 from __future__ import annotations
@@ -333,7 +333,8 @@ def execute_pipeline_run(run_id: str) -> None:
                 raise
             run.inputs = [{"dataset_id": ds.id, "qualified_name": ds.qualified_name, "version": dv.version,
                            "rows": res.nodes[nid].rows} for nid, ds, dv in res.inputs]
-            records_in = sum(i["rows"] or 0 for i in run.inputs)
+            records_in = sum(i["rows"] or 0 for i in run.inputs) + sum(b["table"].num_rows for b in res.bronze)
+            _write_bronze(db, run, user, res.bronze, t)
             if not res.new_data and a["conditions"].get("skip_if_no_new_data"):
                 t.log("No new rows in the incremental / file-drop sources: nothing written (skip if no new data)")
                 _save_state(p, res.state)
@@ -448,6 +449,23 @@ def _upsert(old, new, keys: list[str]):
         return con.execute(f"SELECT o.* FROM old_t o ANTI JOIN new_t n ON {on} UNION ALL BY NAME SELECT * FROM new_t").arrow()
     finally:
         con.close()
+
+
+def _write_bronze(db: Session, run: PipelineRun, user, reads: list[dict], t: RunTracker) -> None:
+    """External sources read by the run are kept in Bronze (raw, with technical columns), like an ingestion job."""
+    from app.services.ingestion import _with_metadata
+
+    for b in reads:
+        table = _with_metadata(b["table"], run.id, b["source"])
+        ds, dv = catalog.write_version(
+            db, layer="bronze", name=b["name"], table=table,
+            schema=[{"name": f.name, "type": arrow_type_name(f.type), "nullable": f.nullable} for f in table.schema],
+            user=user, description=f"Read from {b['source']} by a pipeline", pipeline_run_id=run.id, append=b["append"])
+        db.commit()
+        if b.get("ack"):
+            b["ack"]()  # e.g. commit Kafka offsets, only once the rows are safely in Bronze
+        t.log(f"Kept {b['table'].num_rows:,} row(s) from {b['source']} in {ds.qualified_name} v{dv.version}"
+              + (f" · {b['quarantined']} invalid record(s) skipped" if b.get("quarantined") else ""))
 
 
 def _close_nodes(run: PipelineRun, status: str) -> None:

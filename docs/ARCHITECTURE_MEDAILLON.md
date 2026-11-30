@@ -4,7 +4,7 @@
 
 | Couche | Contenu | Écrite par |
 |---|---|---|
-| **Bronze** | Données brutes, versionnées, avec colonnes techniques | Imports de fichiers |
+| **Bronze** | Données brutes, versionnées, avec colonnes techniques | Imports de fichiers et ingestion des sources |
 | **Silver** | Données nettoyées : dédoublonnées et contrôlées | Pipelines |
 | **Gold** | Données métier : indicateurs et star schema | Pipelines |
 
@@ -36,7 +36,7 @@ Les clés, identifiants, codes, dates et booléens ne reçoivent jamais de valeu
 
 ## 4. Lignage
 
-Chaque version Silver ou Gold enregistre les datasets et versions lus par les étapes situées en amont de sa sortie. `GET /api/v1/datasets/{id}/lineage` renvoie ses sources et les datasets produits à partir de lui.
+Chaque version Silver ou Gold enregistre les datasets et versions lus par les étapes situées en amont de sa sortie. `GET /api/v1/datasets/{id}/lineage` renvoie ses sources et les datasets produits à partir de lui. Une version Bronze écrite par ingestion affiche un lien vers son exécution.
 
 ## 5. Star schema Gold
 
@@ -49,3 +49,29 @@ Chaque version Silver ou Gold enregistre les datasets et versions lus par les é
 | **Intégrité** | Clé primaire unique et non nulle, clés étrangères présentes dans leur dimension. Un échec bloque toutes les écritures de l'exécution |
 
 Ordre d'écriture : dimensions, puis faits, puis les autres sorties (`backend/app/processing/star.py`).
+
+## 6. Star schema de la boutique
+
+```text
+bronze.shop_orders / shop_customers / shop_products
+        ↓ dedupe + quality_check
+silver.orders_clean / customers_clean / products_clean
+        ↓
+gold.dim_customer (SCD2)   gold.dim_product   gold.dim_date   gold.dim_status
+                       ↓
+                gold.fact_orders (une ligne par commande)
+                       ↓
+                gold.revenue_by_region_month
+```
+
+`customer_key` désigne la version du client valable à la date de la commande. La première version couvre aussi les commandes antérieures au premier chargement. `date_key` est un entier `YYYYMMDD`.
+
+## 7. Warehouse PostgreSQL
+
+Le star schema reste stocké dans Gold (Parquet, versionné) et il est **copié** dans le service `warehouse-db`, schéma `warehouse`, par le nœud `warehouse_publish`.
+
+- Une publication est **une seule transaction** : dimensions, puis faits, puis marts.
+- Clés primaires, clés étrangères réelles et index sur les clés étrangères.
+- Chaque table est rechargée entièrement : rejouer une publication ne crée aucun doublon.
+- Avant la validation, chaque table est comparée à Gold (nombre de lignes et somme de `amount`). Un écart ou une erreur annule tout : le warehouse garde son état précédent et l'exécution échoue.
+- L'historique est visible sur la page *Warehouse* (`GET /api/v1/warehouse/publications`).

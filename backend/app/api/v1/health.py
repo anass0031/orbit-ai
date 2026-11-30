@@ -39,8 +39,18 @@ def _queue() -> str:
         r.close()
 
 
-@router.get("/health", summary="Liveness and readiness (database, object storage, job queue). Public, used by Docker.")
+def _kafka() -> str:
+    from app.connectors.kafka import KafkaConnector
+
+    k = KafkaConnector({})
+    md = k._metadata(timeout=3)
+    return f"{k.bootstrap()}, {len(md.brokers)} broker(s), {len([t for t in md.topics if not t.startswith('__')])} topic(s)"
+
+
+@router.get("/health", summary="Liveness and readiness (database, object storage, job queue, Kafka). Public, used by Docker.")
 def health():
-    components = {"database": _probe(_db), "object_storage": _probe(lambda: get_storage().ping()), "job_queue": _probe(_queue)}
-    ok = all(c["status"] == "up" for c in components.values())
+    components = {"database": _probe(_db), "object_storage": _probe(lambda: get_storage().ping()), "job_queue": _probe(_queue),
+                  "kafka": _probe(_kafka)}
+    # Kafka is only needed by streaming: the API is "ok" without it (Docker health checks rely on this endpoint)
+    ok = all(c["status"] == "up" for k, c in components.items() if k != "kafka")
     return {"status": "ok" if ok else "degraded", "storage_backend": get_settings().storage_backend, "components": components}

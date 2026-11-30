@@ -55,12 +55,13 @@ def to_parquet_bytes(table: pa.Table) -> bytes:
 
 def write_version(db: Session, *, layer: str, name: str, table: pa.Table, schema: list[dict], user: User | None,
                   description: str | None = None, source_import_id: str | None = None,
-                  pipeline_run_id: str | None = None, append: bool = False,
+                  pipeline_run_id: str | None = None, ingestion_run_id: str | None = None,
+                  append: bool = False,
                   lineage: list[dict] | None = None) -> tuple[Dataset, DatasetVersion]:
     """Write `table` as the next version of `layer.name`. The caller commits the session.
 
     append=False: the new version contains exactly `table`.
-    append=True : the new version = previous version + `table` (incremental loads). Columns are
+    append=True : the new version = previous version + `table` (incremental loads, Kafka micro-batches). Columns are
                   matched by name; a new column is added (null in older rows), a widened type (int → double) is promoted.
     """
     validate_dataset_name(name)
@@ -73,6 +74,7 @@ def write_version(db: Session, *, layer: str, name: str, table: pa.Table, schema
     elif description:
         ds.description = description
     previous = ds.schema or []
+    added = table.num_rows
     if append and ds.current_version:
         prev = read_table(get_version(db, ds, None))
         try:
@@ -91,7 +93,8 @@ def write_version(db: Session, *, layer: str, name: str, table: pa.Table, schema
                             size_bytes=len(data), schema=schema,
                             schema_changes=diff_schema(previous, schema) if previous else {},
                             source_import_id=source_import_id, pipeline_run_id=pipeline_run_id,
-                            lineage=lineage, created_by_id=user.id if user else None)
+                            ingestion_run_id=ingestion_run_id, write_mode="append" if append else "overwrite",
+                            rows_added=added, lineage=lineage, created_by_id=user.id if user else None)
         db.add(dv)
         db.flush()
         ds.schema = schema

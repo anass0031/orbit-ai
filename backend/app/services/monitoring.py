@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
-from app.models import Dataset, FileImport, Pipeline, PipelineRun, QualityIssue
+from app.models import Dataset, DataSource, FileImport, IngestionJob, IngestionRun, Pipeline, PipelineRun, QualityIssue
 from app.services.quality import dimension_scores
 from app.services.runs import aware
 
@@ -122,6 +122,46 @@ def attention(db: Session) -> dict:
     return {"recurring_failures": recurring, "stuck_runs": stuck, "low_quality_datasets": low, "low_score_threshold": LOW_SCORE}
 
 
+def ingestion_stats(db: Session, days: int = 7) -> dict:
+    """Ingestion runs (sources, schedules, Kafka batches) over the last N days, per mode."""
+    since = utcnow() - timedelta(days=days)
+    rows = db.execute(select(IngestionRun.status, IngestionRun.records_out, IngestionRun.records_quarantined, IngestionJob.mode)
+                      .join(IngestionJob, IngestionJob.id == IngestionRun.job_id).where(IngestionRun.queued_at >= since)).all()
+    counts = {s: 0 for s in ("succeeded", "failed", "cancelled", "running", "queued")}
+    by_mode: dict[str, dict] = {}
+    records = quarantined = 0
+    for st, rec, q, mode in rows:
+        counts[st] = counts.get(st, 0) + 1
+        m = by_mode.setdefault(mode, {"runs": 0, "records": 0})
+        m["runs"] += 1
+        if st == "succeeded":
+            records += rec or 0
+            m["records"] += rec or 0
+        quarantined += q or 0
+    jobs = db.scalars(select(IngestionJob)).all()
+    return {"days": days, "counts": counts, "total": len(rows), "success_rate": _rate(counts["succeeded"], counts["failed"]),
+            "records_loaded": records, "records_quarantined": quarantined, "by_mode": by_mode,
+            "jobs": {"total": len(jobs), "active": sum(1 for j in jobs if j.status == "active"),
+                     "scheduled": sum(1 for j in jobs if j.schedule_interval_minutes and j.status == "active"),
+                     "streaming": sum(1 for j in jobs if j.mode == "streaming")}}
+
+
+def ingestion_attention(db: Session) -> list[dict]:
+    """Ingestion jobs whose last 2+ runs failed."""
+    out = []
+    for job in db.scalars(select(IngestionJob)):
+        statuses = db.scalars(select(IngestionRun.status).where(IngestionRun.job_id == job.id,
+                                                                IngestionRun.status.in_(("succeeded", "failed")))
+                              .order_by(IngestionRun.queued_at.desc()).limit(10)).all()
+        streak = next((i for i, s in enumerate(statuses) if s != "failed"), len(statuses))
+        if streak >= 2:
+            last = db.scalar(select(IngestionRun).where(IngestionRun.job_id == job.id, IngestionRun.status == "failed")
+                             .order_by(IngestionRun.queued_at.desc()).limit(1))
+            out.append({"job_id": job.id, "name": job.name, "streak": streak, "last_run_id": last.id,
+                        "last_error": (last.error_message or "")[:300]})
+    return out
+
+
 def dashboard(db: Session) -> dict:
     by_layer = {layer: {"datasets": 0, "rows": 0, "bytes": 0} for layer in ("bronze", "silver", "gold")}
     scores = []
@@ -156,11 +196,21 @@ def dashboard(db: Session) -> dict:
             "open_issues": sum(open_by_sev.values()),
             "open_by_severity": open_by_sev,
         },
+        "sources": {s: c for s, c in db.execute(select(DataSource.status, func.count()).group_by(DataSource.status)).all()},
+        "ingestion": ingestion_stats(db, 7),
+        "streaming": _stream_summary(db),
+        "automation": _automation(db),
         "recent_runs": recent_runs,
         "recent_issues": recent_issues,
-        "automation": _automation(db),
-        "attention": attention(db),
+        "attention": {**attention(db), "failing_ingestion_jobs": ingestion_attention(db)},
     }
+
+
+def _stream_summary(db: Session) -> dict:
+    from app.services.streaming import metrics
+
+    m = metrics(db, "15m")
+    return {"current": m["current"], "sampler": m["sampler"]}
 
 
 def _automation(db: Session) -> dict:

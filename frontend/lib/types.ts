@@ -38,6 +38,10 @@ export interface ColumnSchema {
   examples?: string[];
   metadata?: boolean;
   description?: string;
+  /** Declared type in the source database (database connectors only). */
+  source_type?: string;
+  /** True when the column is part of a primary key declared in the source database. */
+  primary_key?: boolean;
 }
 
 export interface ImportSummary {
@@ -279,8 +283,213 @@ export interface Dashboard {
   };
   recent_runs: RunItem[];
   recent_issues: { id: string; title: string; severity: string; status: string; dataset_id: string; detected_at: string }[];
-  attention: Attention;
+  attention: Attention & {
+    failing_ingestion_jobs: { job_id: string; name: string; streak: number; last_run_id: string; last_error: string }[];
+  };
+  sources: Record<string, number>;
+  ingestion: IngestionStats;
+  streaming: { current: StreamMetrics["current"]; sampler: StreamMetrics["sampler"] };
   automation?: { automated: number; scheduled: number; next: { id: string; name: string; triggers: string[]; schedule: string; next_run_at: string | null; last_run_status: string | null }[] };
+}
+
+// ── Week 5: sources, ingestion, streaming ───────────────────────────────────
+export type ConnectorType = "postgres" | "mysql" | "rest_api" | "kafka";
+export type JobMode = "full" | "incremental" | "scheduled" | "streaming";
+
+export interface ConnectorField {
+  name: string;
+  label: string;
+  type: "text" | "number" | "password" | "select" | "textarea" | "boolean";
+  required: boolean;
+  secret: boolean;
+  default: unknown;
+  options: string[] | null;
+  help: string | null;
+  placeholder: string | null;
+  show_if: { field: string; values: string[] } | null;
+}
+export interface ConnectorDef {
+  type: ConnectorType;
+  label: string;
+  category: string;
+  description: string;
+  modes: JobMode[];
+  capabilities: string[];
+  fields: ConnectorField[];
+}
+export interface Source {
+  id: string;
+  name: string;
+  connector_type: ConnectorType;
+  category: string;
+  status: "draft" | "active" | "error" | "disabled";
+  description?: string | null;
+  config: Record<string, unknown>;
+  has_secret: boolean;
+  last_tested_at?: string | null;
+  last_test_ok?: boolean | null;
+  last_test_message?: string | null;
+  last_sync_at?: string | null;
+  created_at: string;
+  objects: number;
+  jobs: number;
+  last_run?: { id: string; status: string; records_out?: number | null; finished_at?: string | null; error_message?: string | null } | null;
+  write_enabled?: boolean;
+}
+export interface ProfileColumn { name: string; min: unknown; max: unknown; distinct: number | null; null_pct: number | null }
+export interface SourceObject {
+  id: string;
+  source_id: string;
+  name: string;
+  object_type: string;
+  schema: ColumnSchema[];
+  sample_rows: Record<string, unknown>[];
+  warnings: string[];
+  row_estimate?: number | null;
+  inferred_primary_key: string[];
+  inferred_timestamp_columns: string[];
+  profile: ProfileColumn[];
+  discovered_at?: string | null;
+}
+export interface IngestionJob {
+  id: string;
+  source_id: string;
+  source_object_id?: string | null;
+  name: string;
+  mode: JobMode;
+  schedule_interval_minutes?: number | null;
+  destination_name: string;
+  destination_dataset_id?: string | null;
+  watermark_column?: string | null;
+  watermark_value?: string | null;
+  status: "active" | "paused";
+  config: { consumer_group?: string; batch_interval_seconds?: number; max_batch_messages?: number | null };
+  last_run_at?: string | null;
+  next_run_at?: string | null;
+  created_at: string;
+}
+export interface IngestionRun {
+  id: string;
+  job_id: string;
+  trigger: "manual" | "schedule" | "stream" | "retry";
+  status: RunStatus;
+  queued_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  duration_ms?: number | null;
+  records_in?: number | null;
+  records_out?: number | null;
+  records_quarantined?: number | null;
+  error_class?: string | null;
+  error_message?: string | null;
+  attempt: number;
+  retry_of_id?: string | null;
+  watermark_from?: string | null;
+  watermark_to?: string | null;
+  dataset_version_id?: string | null;
+  job_name?: string | null;
+  job_mode?: JobMode | null;
+  source_name?: string | null;
+  destination?: string | null;
+}
+export interface IngestionRunDetail extends IngestionRun {
+  quarantine_location?: string | null;
+  correlation_id?: string | null;
+  cancel_requested: boolean;
+  logs: LogLine[];
+}
+export interface IngestionStats {
+  days: number;
+  counts: Record<RunStatus, number>;
+  total: number;
+  success_rate: number | null;
+  records_loaded: number;
+  records_quarantined: number;
+  by_mode: Partial<Record<JobMode, { runs: number; records: number }>>;
+  jobs: { total: number; active: number; scheduled: number; streaming: number };
+}
+
+export interface KafkaCluster {
+  reachable: boolean;
+  bootstrap: string;
+  error?: string;
+  cluster_id?: string;
+  brokers?: { id: number; host: string; port: number }[];
+  topics?: number;
+  partitions?: number;
+  offline_partitions?: number;
+  under_replicated_partitions?: number;
+  health?: "healthy" | "degraded";
+}
+export interface KafkaTopic {
+  name: string;
+  partitions: number;
+  replication_factor: number;
+  end_offset: number;
+  retained: number;
+  messages_per_s: number | null;
+  jobs: { id: string; name: string; status: string }[];
+  health: "healthy" | "degraded";
+}
+export interface KafkaTopicDetail {
+  name: string;
+  partitions: { id: number; leader: number; low: number; high: number; retained: number }[];
+  end_offset: number;
+  retained: number;
+  config: Record<string, string>;
+  groups: { group_id: string; state: string; lag: number; offsets: { partition: number; committed: number; lag: number | null }[] }[];
+  jobs: { id: string; name: string; status: string; consumer_group?: string }[];
+  messages_per_s: number | null;
+}
+export interface KafkaMessage {
+  partition: number;
+  offset: number;
+  timestamp_ms: number | null;
+  key: string | null;
+  value: string | null;
+  valid_json: boolean;
+  problem: string | null;
+}
+export interface StreamBucket { start: string; produced: number; consumed: number; produced_per_s: number; consumed_per_s: number; lag: number | null }
+export interface StreamMetrics {
+  window: string;
+  bucket_seconds: number;
+  buckets: StreamBucket[];
+  current: { produced_per_s: number | null; consumed_per_s: number | null; total_lag: number | null; rate_span_seconds: number };
+  totals: { produced: number; consumed: number };
+  sampler: { last_sample_at: string | null; age_seconds: number | null; running: boolean };
+}
+export interface StreamJob {
+  id: string;
+  name: string;
+  status: "active" | "paused";
+  source: { id: string; name: string; status: string };
+  topic: string | null;
+  consumer_group: string | null;
+  batch_interval_seconds: number | null;
+  max_batch_messages: number | null;
+  destination: string;
+  destination_dataset_id: string | null;
+  position: string | null;
+  next_batch_at: string | null;
+  lag: number | null;
+  lag_sampled_at: string | null;
+  last_run: {
+    id: string; status: string; records_out: number | null; finished_at: string | null; queued_at: string; error_message: string | null;
+  } | null;
+  last_hour: { batches: number; records: number; quarantined: number; failed: number };
+}
+export interface DemoProducer {
+  status: "idle" | "starting" | "running" | "finished" | "stopped" | "failed" | "lost";
+  topic?: string;
+  default_topic: string;
+  events_per_second?: number;
+  duration_seconds?: number;
+  produced?: number;
+  malformed?: number;
+  delivery_errors?: number;
+  ends_at_epoch?: number;
+  error?: string;
 }
 
 // ── Pipeline automation and catalogue tools ──
@@ -349,6 +558,13 @@ export interface DatasetModel {
   dataset: string; role: "fact" | "dimension" | "mart" | null; primary_key: string[];
   relationships: { column: string; dimension: string; dimension_id: string | null; key: string | null }[];
   used_by: { fact: string; fact_id: string; column: string }[];
+}
+
+// ── Warehouse ──
+export interface WarehousePublication {
+  id: string; pipeline_id: string | null; pipeline_name: string | null; run_id: string | null; status: string; error_message: string | null;
+  started_at: string; finished_at: string | null;
+  tables: { table: string; dataset: string; version: number; role: string; rows: number; gold_rows: number; amount: number | null; gold_amount: number | null }[];
 }
 
 

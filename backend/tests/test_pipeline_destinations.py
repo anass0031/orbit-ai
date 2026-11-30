@@ -2,7 +2,9 @@
 import csv
 import io
 import json
+import os
 import threading
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import openpyxl
@@ -145,3 +147,70 @@ def test_email_report(client, engineer, sales, smtp, monkeypatch):
     monkeypatch.setattr(get_settings(), "smtp_host", "")
     d = run(client, engineer, pipeline(client, engineer, g)["id"], ok=False)
     assert "E-mail is not configured" in d["error_message"]
+
+
+# ── with the demo containers (skipped otherwise) ─────────────────────────
+def _pg():
+    cfg = {"host": "localhost", "port": int(os.environ.get("DEMO_SOURCE_HOST_PORT", "5434")), "database": "shop",
+           "username": "shop_reader", "password": os.environ.get("DEMO_SOURCE_DB_PASSWORD", "")}
+    try:
+        import psycopg
+
+        psycopg.connect(host=cfg["host"], port=cfg["port"], dbname="shop", user=cfg["username"], password=cfg["password"],
+                        connect_timeout=3).close()
+    except Exception as exc:  # noqa: BLE001
+        pytest.skip(f"demo Postgres not reachable: {exc}")
+    return cfg
+
+
+def test_database_output_upsert_into_postgres(client, engineer):
+    import psycopg
+
+    cfg = _pg()
+    table = f"orbit_out_{uuid.uuid4().hex[:8]}"
+    src = client.post("/api/v1/sources", headers=engineer, json={"name": "Shop writer", "connector_type": "postgres", "config": cfg}).json()
+    assert client.post(f"/api/v1/sources/{src['id']}/test", headers=engineer).json()["ok"]
+    client.post(f"/api/v1/sources/{src['id']}/activate", headers=engineer)
+    b = bronze(client, engineer, "kpis", "region,revenue\nEurope,10.5\nAPAC,20\n")
+    g = chain(node("in", "dataset_input", dataset_id=b["id"]),
+              node("d", "database_output", source_id=src["id"], table=table, mode="upsert", keys=["region"]))
+    assert any("not allowed" in i["message"] for i in validate(client, engineer, g)["issues"])  # write access is off by default
+    assert client.post(f"/api/v1/sources/{src['id']}/write-access", headers=engineer, json={"enabled": True}).json()["write_enabled"]
+    p = pipeline(client, engineer, g)
+    try:
+        run(client, engineer, p["id"])
+        bronze(client, engineer, "kpis", "region,revenue\nEurope,99\nLATAM,5\n")
+        d = run(client, engineer, p["id"])
+        assert "upsert" in d["artifacts"][0]["message"]
+        with psycopg.connect(host=cfg["host"], port=cfg["port"], dbname="shop", user=cfg["username"], password=cfg["password"]) as con:
+            got = dict(con.execute(f"SELECT region, revenue FROM public.{table} ORDER BY region").fetchall())
+        assert got == {"APAC": 20.0, "Europe": 99.0, "LATAM": 5.0}
+    finally:
+        with psycopg.connect(host=cfg["host"], port=cfg["port"], dbname="shop", user=cfg["username"], password=cfg["password"],
+                             autocommit=True) as con:
+            con.execute(f"DROP TABLE IF EXISTS public.{table}")
+
+
+def test_kafka_output(client, engineer):
+    import confluent_kafka as ck
+
+    try:
+        ck.admin.AdminClient({"bootstrap.servers": get_settings().kafka_bootstrap, "socket.timeout.ms": 3000}).list_topics(timeout=4)
+    except Exception:  # noqa: BLE001
+        pytest.skip("Kafka broker not reachable (docker compose up -d kafka)")
+    topic = f"orbit.test.out_{uuid.uuid4().hex[:8]}"
+    b = bronze(client, engineer, "alerts", "id,level\n1,high\n2,low\n3,high\n")
+    g = chain(node("in", "dataset_input", dataset_id=b["id"]), node("k", "kafka_output", topic=topic, key_column="id"))
+    d = run(client, engineer, pipeline(client, engineer, g)["id"])
+    assert d["artifacts"][0]["details"]["messages"] == 3
+    c = ck.Consumer({"bootstrap.servers": get_settings().kafka_bootstrap, "group.id": f"t-{uuid.uuid4().hex}", "auto.offset.reset": "earliest"})
+    c.subscribe([topic])
+    got = []
+    for _ in range(40):
+        m = c.poll(0.5)
+        if m is not None and not m.error():
+            got.append(json.loads(m.value()))
+        if len(got) == 3:
+            break
+    c.close()
+    assert sorted(x["id"] for x in got) == [1, 2, 3]

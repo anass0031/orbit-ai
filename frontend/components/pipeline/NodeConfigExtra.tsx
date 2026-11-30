@@ -5,6 +5,7 @@ import React, { useRef, useState } from "react";
 import useSWR from "swr";
 import { Field } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { bytes } from "@/lib/format";
 import { useToast } from "@/lib/toast";
 import type { ColumnSchema, Dataset } from "@/lib/types";
@@ -20,6 +21,8 @@ interface Props {
   errors: Record<string, string>;
   onChange: (config: Cfg) => void;
 }
+interface SourceItem { id: string; name: string; connector_type: string; status: string; write_enabled?: boolean }
+interface SourceObj { id: string; name: string; object_type: string; schema: { name: string; type: string }[]; inferred_timestamp_columns?: string[] }
 interface PipelineItem { id: string; name: string; current_version: number }
 interface PipelineGraph { id: string; graph: { nodes: { id: string; type: string; label: string }[] } }
 
@@ -99,11 +102,15 @@ function DropFolder({ folder, disabled }: { folder: string; disabled: boolean })
 }
 
 export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChange }: Props) {
+  const { can } = useAuth();
   const c = data.config as Cfg;
   const set = (patch: Cfg) => onChange({ ...c, ...patch });
   const cols = upstream[0]?.schema || [];
   const d = readOnly;
   const t = data.type;
+  const needSources = ["source_input", "database_output", "rest_output", "kafka_output"].includes(t) && can("sources.read");
+  const { data: sources } = useSWR<SourceItem[]>(needSources ? "/sources" : null);
+  const { data: objects } = useSWR<SourceObj[]>(t === "source_input" && c.source_id ? `/sources/${c.source_id}/objects` : null);
   const { data: pipelines } = useSWR<PipelineItem[]>(t === "subpipeline" ? "/pipelines" : null);
   const { data: sub } = useSWR<PipelineGraph>(t === "subpipeline" && c.pipeline_id ? `/pipelines/${c.pipeline_id}` : null);
 
@@ -118,6 +125,36 @@ export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChan
             <ColumnSelect disabled={d} value={S(c.watermark_column)} columns={(ds?.schema || []) as ColumnSchema[]} onChange={(v) => set({ watermark_column: v })} />
           </Field>
           <Field label="Start after (first run, optional)" error={errors.initial_value}><input className="orbit-input font-mono" disabled={d} placeholder="e.g. 2026-01-01" value={S(c.initial_value)} onChange={(e) => set({ initial_value: e.target.value })} /></Field>
+        </>
+      );
+    }
+    case "source_input": {
+      const obj = objects?.find((o) => o.id === c.object_id);
+      return (
+        <>
+          <Field label="Source" error={errors.source_id}>
+            <select className="orbit-input" disabled={d} value={S(c.source_id)} onChange={(e) => set({ source_id: e.target.value, object_id: "" })}>
+              <option value="">Select a source…</option>
+              {sources?.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.connector_type}{s.status !== "active" ? `, ${s.status}` : ""})</option>)}
+            </select>
+          </Field>
+          <Field label="Table / endpoint / topic" error={errors.object_id}>
+            <select className="orbit-input" disabled={d || !c.source_id} value={S(c.object_id)} onChange={(e) => set({ object_id: e.target.value })}>
+              <option value="">{objects?.length === 0 ? "Run discovery on the source first" : "Select…"}</option>
+              {objects?.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Read" error={errors.mode}>
+            <select className="orbit-input" disabled={d} value={S(c.mode) || "full"} onChange={(e) => set({ mode: e.target.value })}>
+              <option value="full">Everything at each run</option><option value="incremental">Only new / changed rows (watermark)</option>
+            </select>
+          </Field>
+          {c.mode === "incremental" && (
+            <Field label="Watermark column" error={errors.watermark_column}>
+              <ColumnSelect disabled={d} value={S(c.watermark_column)} columns={(obj?.schema || []) as ColumnSchema[]} onChange={(v) => set({ watermark_column: v })} />
+            </Field>
+          )}
+          <Field label="Bronze dataset name" error={errors.bronze_name} hint="The raw rows are also kept in bronze.<name>, like an ingestion job."><input className="orbit-input font-mono" disabled={d} placeholder="default: source_object" value={S(c.bronze_name)} onChange={(e) => set({ bronze_name: e.target.value })} /></Field>
         </>
       );
     }
@@ -422,10 +459,39 @@ export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChan
           <OnError c={c} set={set} d={d} />
         </>
       );
+    case "database_output": {
+      const src = sources?.find((s) => s.id === c.source_id);
+      return (
+        <>
+          <Field label="Database (PostgreSQL / MySQL source)" error={errors.source_id}>
+            <select className="orbit-input" disabled={d} value={S(c.source_id)} onChange={(e) => set({ source_id: e.target.value })}>
+              <option value="">Select…</option>
+              {sources?.filter((s) => s.connector_type === "postgres" || s.connector_type === "mysql").map((s) => <option key={s.id} value={s.id}>{s.name} ({s.connector_type}){s.write_enabled ? "" : " — writes not allowed"}</option>)}
+            </select>
+          </Field>
+          {src && !src.write_enabled && <p className="text-[11px] text-orbit-amber">Enable “Allow pipelines to write” on the source page first.</p>}
+          <div className="grid grid-cols-[100px_1fr] gap-2">
+            <Field label="Schema"><input className="orbit-input font-mono" disabled={d} placeholder="public" value={S(c.schema)} onChange={(e) => set({ schema: e.target.value })} /></Field>
+            <Field label="Table" error={errors.table}><input className="orbit-input font-mono" disabled={d} value={S(c.table)} onChange={(e) => set({ table: e.target.value })} /></Field>
+          </div>
+          <Field label="Mode" error={errors.mode}><select className="orbit-input" disabled={d} value={S(c.mode) || "insert"} onChange={(e) => set({ mode: e.target.value })}><option value="insert">Insert (add rows)</option><option value="replace">Replace the table content</option><option value="upsert">Upsert on keys</option></select></Field>
+          {c.mode === "upsert" && <Field label="Keys" error={errors.keys}><MultiColumns disabled={d} value={arr(c.keys)} columns={cols} onChange={(v) => set({ keys: v })} /></Field>}
+          <p className="text-[11px] text-orbit-subtle">The table is created if needed (with the keys as primary key); missing columns are added.</p>
+          <OnError c={c} set={set} d={d} />
+        </>
+      );
+    }
     case "rest_output":
       return (
         <>
-          <Field label="URL" error={errors.url}><input className="orbit-input font-mono" disabled={d} placeholder="https://hooks.example.com/…" value={S(c.url)} onChange={(e) => set({ url: e.target.value })} /></Field>
+          <Field label="REST API source (optional, for its URL and credentials)">
+            <select className="orbit-input" disabled={d} value={S(c.source_id)} onChange={(e) => set({ source_id: e.target.value || undefined })}>
+              <option value="">None — use a URL</option>
+              {sources?.filter((s) => s.connector_type === "rest_api").map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </Field>
+          {c.source_id ? <Field label="Path"><input className="orbit-input font-mono" disabled={d} placeholder="/api/orders" value={S(c.path)} onChange={(e) => set({ path: e.target.value })} /></Field>
+            : <Field label="URL" error={errors.url}><input className="orbit-input font-mono" disabled={d} placeholder="https://hooks.example.com/…" value={S(c.url)} onChange={(e) => set({ url: e.target.value })} /></Field>}
           <div className="grid grid-cols-3 gap-2">
             <Field label="Method"><select className="orbit-input" disabled={d} value={S(c.method) || "POST"} onChange={(e) => set({ method: e.target.value })}><option>POST</option><option>PUT</option><option>PATCH</option></select></Field>
             <Field label="Send"><select className="orbit-input" disabled={d} value={S(c.mode) || "batch"} onChange={(e) => set({ mode: e.target.value })}><option value="batch">batches</option><option value="row">one per row</option></select></Field>
@@ -439,6 +505,21 @@ export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChan
           <OnError c={c} set={set} d={d} />
         </>
       );
+    case "kafka_output":
+      return (
+        <>
+          <Field label="Topic" error={errors.topic}><input className="orbit-input font-mono" disabled={d} placeholder="orbit.exports.revenue" value={S(c.topic)} onChange={(e) => set({ topic: e.target.value })} /></Field>
+          <Field label="Message key (optional)" error={errors.key_column}><ColumnSelect disabled={d} value={S(c.key_column)} columns={cols} onChange={(v) => set({ key_column: v })} /></Field>
+          <Field label="Kafka source (empty = platform broker)">
+            <select className="orbit-input" disabled={d} value={S(c.source_id)} onChange={(e) => set({ source_id: e.target.value || undefined })}>
+              <option value="">Platform broker</option>{sources?.filter((s) => s.connector_type === "kafka").map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </Field>
+          <OnError c={c} set={set} d={d} />
+        </>
+      );
+    case "warehouse_publish":
+      return <p className="text-[11px] text-orbit-subtle">Connect every fact, dimension and mart output here. Dimensions are loaded first, then facts, in one transaction; totals are compared with Gold before the commit.</p>;
     case "email_report":
       return (
         <>

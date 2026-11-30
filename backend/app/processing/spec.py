@@ -16,6 +16,7 @@ NODE_TYPES: dict[str, tuple[str, int, int | None, str]] = {
     # ── sources ──
     "dataset_input": ("SOURCES", 0, 0, "Read a lakehouse dataset (current or pinned version)"),
     "incremental_input": ("SOURCES", 0, 0, "Read only the rows of a dataset added since the last successful run (watermark)"),
+    "source_input": ("SOURCES", 0, 0, "Read a PostgreSQL / MySQL / REST / Kafka source directly (Bronze is written too)"),
     "file_drop_input": ("SOURCES", 0, 0, "Read every new file dropped in a folder (CSV, Excel, JSON, Parquet)"),
     "date_dimension": ("SOURCES", 0, 0, "Generate a calendar table (day, week, month, quarter, holidays)"),
     "subpipeline": ("SOURCES", 0, 0, "Run another pipeline's published graph and use one of its steps as input"),
@@ -49,13 +50,16 @@ NODE_TYPES: dict[str, tuple[str, int, int | None, str]] = {
     # ── destinations ──
     "output": ("DESTINATIONS", 1, 1, "Write a Silver or Gold dataset version (overwrite, append or upsert)"),
     "export_file": ("DESTINATIONS", 1, 1, "Write a CSV / Excel / JSON / Parquet file with a download link"),
+    "database_output": ("DESTINATIONS", 1, 1, "Write into a PostgreSQL / MySQL table (insert, replace, upsert)"),
     "rest_output": ("DESTINATIONS", 1, 1, "Send the rows to an external REST API / webhook"),
+    "kafka_output": ("DESTINATIONS", 1, 1, "Publish each row as a JSON message on a Kafka topic"),
+    "warehouse_publish": ("DESTINATIONS", 1, None, "Copy the Gold star schema into the PostgreSQL warehouse (one transaction)"),
     "email_report": ("DESTINATIONS", 1, 1, "Email a table or a CSV attachment after each run"),
 }
 
 SOURCE_TYPES = {t for t, v in NODE_TYPES.items() if v[0] == "SOURCES"}
 # nodes whose result leaves the pipeline: they need no downstream node
-SINK_TYPES = {"output", "export_file", "rest_output", "email_report"}
+SINK_TYPES = {"output", "warehouse_publish", "export_file", "database_output", "rest_output", "kafka_output", "email_report"}
 # side effects executed after the dataset outputs are written (in topological order)
 EFFECT_TYPES = SINK_TYPES - {"output"}
 BRANCH_HANDLES = ("true", "false")
@@ -137,9 +141,9 @@ def structural_issues(graph: dict) -> list[Issue]:
     except ValueError as exc:
         issues.append(Issue(None, str(exc)))
     if not any(n.get("type") in SOURCE_TYPES for n in nodes):
-        issues.append(Issue(None, "Add at least one source node (dataset, file drop, calendar…)"))
+        issues.append(Issue(None, "Add at least one source node (dataset, source, file drop…)"))
     if not any(n.get("type") in SINK_TYPES for n in nodes):
-        issues.append(Issue(None, "Add at least one destination (dataset output, file export, API, email…)"))
+        issues.append(Issue(None, "Add at least one destination (dataset output, file export, database, API, Kafka, email…)"))
     outputs_seen = {}
     for n in nodes:
         t = n.get("type")
@@ -161,6 +165,6 @@ def structural_issues(graph: dict) -> list[Issue]:
             if key in outputs_seen:
                 issues.append(Issue(n["id"], f"Two outputs write {key[0]}.{key[1]}"))
             outputs_seen[key] = n["id"]
-            if downstream:
-                issues.append(Issue(n["id"], "A Dataset output must be the last step of its branch"))
+            if [e for e in downstream if by_id.get(e["target"], {}).get("type") != "warehouse_publish"]:
+                issues.append(Issue(n["id"], "A Dataset output can only be followed by Warehouse publish"))
     return issues

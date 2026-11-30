@@ -81,5 +81,8 @@ class DatasetVersion(IdMixin, Base):
     source_import_id: Mapped[str | None] = mapped_column(String(32))  # Bronze: the file import
     pipeline_run_id: Mapped[str | None] = mapped_column(String(32))  # Silver / Gold: the pipeline run
     lineage: Mapped[list | None] = mapped_column(JSONType)  # Silver / Gold: [{dataset_id, qualified_name, version}] read by the run
+    ingestion_run_id: Mapped[str | None] = mapped_column(String(32))  # Bronze: the ingestion run (sources, Kafka)
+    write_mode: Mapped[str] = mapped_column(String(16), default="overwrite")  # overwrite | append (incremental, streaming)
+    rows_added: Mapped[int | None] = mapped_column(BigInteger)  # rows new in this version (append)
     created_by_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     jwt_secret: str = DEV_JWT_SECRET  # refused outside development/test
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 480
+    # Fernet key that encrypts source credentials (passwords, tokens). Empty = derived from the JWT secret (dev only).
+    fernet_key: str = ""
     demo_password: str = "orbit-demo-2026"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
@@ -34,6 +36,9 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6380/0"
     tasks_eager: bool = False
     max_run_attempts: int = 3
+
+    # streaming: platform Kafka broker (topics, metrics, demo producer)
+    kafka_bootstrap: str = "localhost:9094"
 
     # object storage: s3 = MinIO (default), local = folder on disk (tests / no Docker)
     storage_backend: str = "s3"
@@ -56,6 +61,9 @@ class Settings(BaseSettings):
     python_timeout_s: int = 60
     python_memory_mb: int = 2048
     public_url: str = "http://localhost:3000"  # links in e-mails and notifications
+
+    # PostgreSQL warehouse that receives a copy of the Gold star schema
+    warehouse_url: str = ""
 
     # limits
     upload_max_mb: int = 100
@@ -88,14 +96,23 @@ def check_secrets(s: Settings | None = None) -> list[str]:
     """Refuse unsafe secrets at startup. Returns warnings; raises RuntimeError on a blocking problem."""
     s = s or get_settings()
     problems: list[str] = []
-    for name in ("jwt_secret", "demo_password"):
+    for name in ("jwt_secret", "fernet_key", "demo_password"):
         if PLACEHOLDER in str(getattr(s, name) or ""):
             problems.append(f"ORBIT_{name.upper()} still contains the {PLACEHOLDER} placeholder from .env.example")
+    if s.fernet_key and PLACEHOLDER not in s.fernet_key:
+        from cryptography.fernet import Fernet
+
+        try:
+            Fernet(s.fernet_key.encode())
+        except (ValueError, TypeError):
+            problems.append("ORBIT_FERNET_KEY is not a valid Fernet key (32 url-safe base64-encoded bytes)")
     weak: list[str] = []
     if s.jwt_secret == DEV_JWT_SECRET:
         weak.append("ORBIT_JWT_SECRET is the built-in development secret")
     elif len(s.jwt_secret) < 32:
         weak.append("ORBIT_JWT_SECRET is shorter than 32 characters")
+    if not s.fernet_key:
+        weak.append("ORBIT_FERNET_KEY is empty (source credentials are encrypted with a key derived from the JWT secret)")
     production = s.env not in ("development", "test")
     if production:
         problems.extend(weak)

@@ -15,6 +15,8 @@ ignore = ["B008", "UP038"]
 known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]
+# connectors reused from the full ORBIT AI project: long user-facing error messages kept on one line
+"app/connectors/*" = ["E501"]
 # pipeline tools: SQL templates and long messages
 "app/processing/*" = ["E501"]
 "app/services/*" = ["E501"]

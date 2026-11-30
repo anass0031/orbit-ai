@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { NAV } from "@/lib/nav";
 import type { Health } from "@/lib/types";
 
-const COMPONENT_LABELS: Record<string, string> = { database: "PostgreSQL", object_storage: "MinIO", job_queue: "Job queue" };
+const COMPONENT_LABELS: Record<string, string> = { database: "PostgreSQL", object_storage: "MinIO", job_queue: "Job queue", kafka: "Kafka" };
 
 export function Sidebar() {
   const pathname = usePathname();

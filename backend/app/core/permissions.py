@@ -1,9 +1,10 @@
 """Role → permission matrix for the three roles of the cahier des charges.
 
 - admin          : manages the whole platform, the users and reads the audit log.
-- data_engineer  : imports files, builds and runs pipelines (Silver / Gold), defines quality rules.
-- analyst        : reads the catalogue, pipelines, runs and quality results, handles quality anomalies and
-                   documents datasets (glossary, column descriptions).
+- data_engineer  : connects sources (PostgreSQL, MySQL, REST, Kafka), runs ingestion jobs, imports files, builds and
+                   runs pipelines (Silver / Gold), defines quality rules.
+- analyst        : reads the catalogue, sources, jobs, streams, pipelines, runs and quality results, handles
+                   quality anomalies and documents datasets (glossary, column descriptions).
 """
 
 ROLES = ("admin", "data_engineer", "analyst")
@@ -14,9 +15,10 @@ ROLE_LABELS = {
     "analyst": "Analyst",
 }
 
-_READ = {"imports.read", "datasets.read", "pipelines.read", "runs.read", "quality.read", "glossary.read"}
+_READ = {"imports.read", "datasets.read", "pipelines.read", "runs.read", "quality.read",
+         "sources.read", "ingestion.read", "streaming.read", "glossary.read"}
 _ENGINEER = _READ | {"imports.write", "pipelines.write", "pipelines.run", "quality.write", "quality.run", "quality.triage",
-                    "catalog.document"}
+                     "sources.write", "ingestion.run", "streaming.write", "catalog.document"}
 
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "admin": _ENGINEER | {"users.manage", "audit.read"},
