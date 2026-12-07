@@ -12,8 +12,8 @@ l'interface, cahier de tests*).
 | Tests d'intégration API | pytest + `TestClient` FastAPI | chaque route avec les 3 rôles, base SQLite, stockage local temporaire, tâches exécutées immédiatement (`ORBIT_TASKS_EAGER`) | `pytest` |
 | Tests avec conteneurs | pytest | vraies bases PostgreSQL / MySQL de démo et vrai broker Kafka ; **ignorés** (et signalés) si les conteneurs ne tournent pas | `docker compose up -d demo-source-db mysql-source kafka` puis `pytest` |
 | Test avec le vrai LLM | pytest | une question réelle à `qwen3:8b` via Ollama, de bout en bout | `ORBIT_TEST_OLLAMA=1 pytest tests/test_ai.py::test_real_ollama -s` |
-| Qualité du code | ruff, TypeScript, ESLint, `next build` | style et erreurs Python, typage et lint du frontend, compilation de production | voir README, section 6 |
-| Tests de bout en bout | pile Docker complète + scénario | parcours de démonstration (README, section 4) : API, worker, MinIO, Kafka, Ollama, interface | manuel (section 9) |
+| Qualité du code | ruff, TypeScript, ESLint, `next build` | style et erreurs Python, typage et lint du frontend, compilation de production | voir `docs/GUIDE_EXPLOITATION.md`, section 4 |
+| Tests de bout en bout | pile Docker complète + scénario | parcours de démonstration (`docs/GUIDE_EXPLOITATION.md`, section 2) : API, worker, MinIO, Kafka, Ollama, interface | manuel (section 9) |
 
 **Principes retenus**
 - Les résultats sont comparés à un **calcul indépendant** (ex. agrégat recalculé en Python depuis le CSV source), pas seulement
@@ -150,7 +150,7 @@ l'interface, cahier de tests*).
 
 ## 9. Tests manuels de l'interface (semaine 6)
 
-À dérouler sur la pile Docker, en suivant le scénario du README (section 4).
+À dérouler sur la pile Docker, en suivant le scénario de `docs/GUIDE_EXPLOITATION.md` (section 2).
 
 | ID | Écran | Action | Résultat attendu |
 |---|---|---|---|
@@ -194,13 +194,13 @@ l'interface, cahier de tests*).
 ## 12. Bout en bout sur la pile Docker (16/11/2026)
 
 Pile complète (10 conteneurs) lancée avec `docker compose up -d --build`, Ollama `qwen3:8b` sur le PC (RTX 3060 6 Go, 28 couches
-sur 37 sur le GPU), scénario du README joué par un script HTTP.
+sur 37 sur le GPU), scénario de démonstration (`docs/GUIDE_EXPLOITATION.md`, section 2) joué par un script HTTP.
 
 | Étape | Résultat observé |
 |---|---|
 | Santé | base, stockage, file de tâches, Kafka et `llm` (`host.docker.internal:11434`, `qwen3:8b`) « up » |
 | Préparation | `bronze.shop_orders` 8 989 lignes, `shop_customers` 400, `shop_products` 6 — chargés par le worker |
-| SQL Studio | requête du README : 64 lignes (`region` texte, `month` date, `revenue` décimal, `orders` entier) en 111 + 25 ms ; export CSV de 64 lignes ; requête enregistrée ; `DELETE` et `read_csv` refusés avec leur raison |
+| SQL Studio | requête du scénario de démonstration : 64 lignes (`region` texte, `month` date, `revenue` décimal, `orders` entier) en 111 + 25 ms ; export CSV de 64 lignes ; requête enregistrée ; `DELETE` et `read_csv` refusés avec leur raison |
 | ML — régression (worker) | forêt aléatoire sur `amount` : R² 0,987, MAE 366 contre 5 502 pour la baseline ; importance : `order_date` 44 %, `product_id` 39 %, `quantity` 17 %, `status` 1 % |
 | ML — classification | gradient boosting sur `status` : précision 0,969 contre 0,966 pour la baseline (classe très majoritaire : gain faible, affiché tel quel) |
 | ML — reproduction et registre | même R² à la relance ; v2 en production, v1 archivée automatiquement |
