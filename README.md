@@ -1,29 +1,31 @@
-# ORBIT AI — Semaine 5
+# ORBIT AI — Semaine 6
 
-Plateforme ORBIT AI à la fin de la **semaine 5** du cahier des charges : tout ce qui existait en semaines 3 et 4, plus
-l'**ingestion multi-sources** (PostgreSQL, MySQL, API REST), le **chargement incrémental**, la **planification** des chargements
-et le **streaming Kafka** vers la couche Bronze avec mesure du **débit** et du **lag**.
+Plateforme ORBIT AI à la fin de la **semaine 6** du cahier des charges : tout ce qui existait en semaines 3 à 5, plus
+**SQL Studio** (requêtes en lecture seule, graphiques, historique, export CSV), le **Machine Learning** (classification,
+régression, comparaison à une baseline, importance des variables, registre de modèles) et l'**analyste IA** (LLM local
+**Ollama `qwen3:8b`** qui traduit une question en SQL lecture seule, explique le résultat et **vérifie chaque chiffre**).
 
-**Livrable de la semaine (cahier des charges)** : *ingestion multi-sources fonctionnelle, streaming Kafka vers Bronze avec
-métriques de débit et de lag* → voir le scénario de démonstration (section 4).
+**Livrable de la semaine (cahier des charges)** : *SQL Studio, module ML et analyste IA intégrés à l'interface, cahier de tests*
+→ scénario de démonstration (section 4) et [`docs/CAHIER_DE_TESTS.md`](docs/CAHIER_DE_TESTS.md).
 
-| Tâche semaine 5 | Réalisation |
+| Tâche semaine 6 | Réalisation |
 |---|---|
-| Développer le connecteur PostgreSQL | Test de connexion, découverte des tables (types, clés primaires et nullabilité lus dans le catalogue), sessions en lecture seule avec délai maximal, chargement complet et incrémental |
-| Développer le connecteur MySQL | Mêmes fonctions que PostgreSQL (PyMySQL) |
-| Développer le connecteur API REST | Authentification Bearer / clé d'API / Basic, pagination par page ou par curseur, objets imbriqués aplatis, filtre incrémental côté API, protection contre les adresses de métadonnées cloud |
-| Gérer le chargement incrémental | Colonne *watermark* (ex. `updated_at`) : seules les lignes plus récentes que la dernière valeur chargée sont lues, puis **ajoutées** à la version précédente du dataset Bronze ; la valeur avance après chaque chargement réussi ; remise à zéro possible |
-| Planifier les chargements | Chargements complets ou incrémentaux répétés toutes les N minutes ; un planificateur (Celery beat, toutes les 60 s) lance les jobs arrivés à échéance ; pause / reprise |
-| Connecter les flux Kafka | Connecteur Kafka (découverte du schéma des messages JSON), jobs de streaming en micro-lots appendés en Bronze, *offsets* validés **après** l'écriture (au moins une fois), messages invalides mis de côté, gestion des topics, producteur d'événements de démonstration |
-| Mesurer le débit et le lag | Toutes les 10 s, échantillonnage des *offsets* de chaque topic et de chaque groupe de consommateurs : messages produits / s, consommés / s, lag (messages non lus) — sur 15 min, 1 h ou 24 h |
+| Développer l'éditeur SQL en lecture seule | Éditeur CodeMirror (coloration, autocomplétion des datasets et colonnes, Ctrl+Entrée), onglets, explorateur des datasets lisibles. Trois protections : analyse statique (une seule requête `SELECT`, pas de fonctions fichier / système), bac à sable DuckDB (accès externe coupé, configuration verrouillée), limites (lignes, durée, annulation) |
+| Ajouter les graphiques et l'export CSV | Graphique barres / lignes / aires sur le résultat (axe X et séries choisis), export CSV jusqu'à 100 000 lignes (journalisé dans l'audit), historique personnel, requêtes enregistrées partagées |
+| Entraîner des modèles ML (classification, régression) | Régression logistique, forêt aléatoire, gradient boosting (classification) ; Ridge, forêt aléatoire, gradient boosting (régression) ; découpage aléatoire (graine) ou temporel ; entraînement en arrière-plan (worker) sur une **version figée** du dataset |
+| — comparaison à une baseline, importance des variables | Chaque métrique est comparée à une prédiction naïve (classe la plus fréquente / moyenne d'entraînement) ; importance des variables regroupée par colonne d'origine ; matrice de confusion, réel vs prédit ; comparaison de plusieurs expériences |
+| Mettre en place le registre de modèles | Modèles nommés et versionnés ; étapes *registered → staging → production → archived* ; une seule version en production par modèle (la précédente est archivée) |
+| Intégrer Ollama | Client HTTP vers Ollama local (`/api/chat`, sortie JSON, température 0) ; état affiché dans l'interface et dans `/health` ; aucune API externe |
+| Développer l'analyste IA avec vérification des chiffres | Le modèle ne lit que le **schéma** des datasets autorisés pour le rôle ; il propose un SQL qui passe par la même garde que SQL Studio (une réparation au plus) ; ORBIT exécute, puis le modèle explique ; chaque nombre de l'explication est **recherché dans le résultat** (vérifié / non vérifié), et les hausses / baisses sont **calculées par ORBIT** puis contrôlées dans le texte |
+| Écrire les tests automatisés | 25 nouveaux tests (SQL, ML, IA avec un LLM simulé + un test optionnel avec le vrai `qwen3:8b`) ; [cahier de tests](docs/CAHIER_DE_TESTS.md) des semaines 3 à 6 |
 
-Les identifiants des sources (mots de passe, jetons) sont **chiffrés** (Fernet) avant d'être stockés et ne sont jamais renvoyés
-par l'API (affichés `••••••••`).
+**Droits d'accès aux datasets** : « datasets autorisés » est appliqué partout. Un data engineer peut réserver un dataset à
+certains rôles (page du dataset → **Access**) ; l'administrateur garde toujours l'accès. La règle vaut pour le catalogue,
+SQL Studio, l'analyste IA, le ML et les entrées des pipelines. Un dataset non autorisé répond « n'existe pas » (pas de fuite).
 
-**Repris des semaines précédentes** : authentification JWT et 3 rôles, import de fichiers CSV / Excel / JSON / Parquet avec découverte du
-schéma, Bronze versionné dans MinIO, pipelines ETL visuels (DuckDB) vers Silver / Gold, règles de qualité, scores et anomalies,
-suivi des exécutions, tableau de bord. Les règles de qualité d'un dataset Bronze s'appliquent aussi aux chargements des sources.
-
+**Repris des semaines précédentes** : authentification JWT et 3 rôles, import de fichiers, Bronze versionné dans MinIO, pipelines
+ETL visuels (DuckDB) vers Silver / Gold, qualité (règles, scores, anomalies), suivi des exécutions, connecteurs PostgreSQL / MySQL /
+API REST, incrémental, planification, streaming Kafka (débit, lag), tableau de bord (avec maintenant l'activité SQL / ML / IA).
 
 
 ## Nouveautés de cette version
@@ -31,45 +33,63 @@ suivi des exécutions, tableau de bord. Les règles de qualité d'un dataset Bro
 > **Base créée avant cette version :** la chaîne de migrations a changé. Recréez la base avec `docker compose down -v`
 > (**cela efface les données de cette semaine**), puis `docker compose up -d --build`.
 
-**Repris de la semaine 4 :** import Parquet, règles médaillon R1 à R3, modèle Bronze → Silver, lignage, star schema, outils de pipeline, automatisation et catalogue (voir `docs/NOUVEAUX_OUTILS.md`, `docs/ESPACE_ANALYSTE.md` et `docs/ARCHITECTURE_MEDAILLON.md`).
+**Repris des semaines 4 et 5 :** import Parquet, règles médaillon R1 à R3, modèle Bronze → Silver, lignage, star schema, warehouse PostgreSQL, outils de pipeline et automatisation (42 types de nœuds, voir `docs/NOUVEAUX_OUTILS.md` et `docs/ARCHITECTURE_MEDAILLON.md`).
 
-**Ajouts de la semaine 5 :**
+**Ajouts de la semaine 6 :**
 
-- **Nœuds de sources et destinations :** *Source connector*, *Database output* (après autorisation sur la page de la source), *Kafka output*, *REST API output* avec les identifiants d'une source. Au total 38 types de nœuds.
-- **Lignage de l'ingestion :** une version Bronze écrite par ingestion affiche un lien vers son exécution.
-- **Warehouse PostgreSQL :** service `warehouse-db` (base `orbit_warehouse`, schéma `warehouse`, port `5436`), nœud *Warehouse publish*, page *Warehouse* avec l'historique des publications.
+- **R4, l'analyste lit Silver et Gold :** le rôle `analyst` ne voit pas Bronze (catalogue, SQL Studio, IA, ML, tableaux de bord), sauf si `allowed_roles` d'un dataset contient explicitement `analyst`.
+- **R5, alerte de fraîcheur :** SQL Studio et les tableaux de bord signalent un dataset plus ancien que `ORBIT_STALE_AFTER_HOURS` (24 h par défaut).
+- **SQL Studio et star schema :** les tables `fact`, `dimension` et `mart` sont repérées, et les jointures du modèle sont proposées.
+- **Analyste IA et star schema :** le modèle reçoit les relations et les utilise pour écrire ses jointures.
+- **Espace analyste :** tableaux de bord, rapports planifiés, alertes, favoris (voir `docs/ESPACE_ANALYSTE.md`).
+- **Domaines de données :** le catalogue (Lakehouse Catalog, vue « By domain ») regroupe les datasets par domaine métier,
+  avec pour chaque domaine ses colonnes Bronze → Silver → Gold et, pour chaque dataset, ce dont il est construit.
+  Un Bronze prend le domaine de sa source, un Silver / Gold celui des datasets dont il est construit.
+  « Organize automatically » regroupe les datasets restants à partir du lignage et du star schema (aperçu, puis application).
+  Le domaine se choisit aussi sur la page d'un dataset et sur celle d'une source. Gestion : rôles `data_engineer` et `admin`
+  (permission `domains.manage`). Migration `0006_domains`.
+- **BI Explorer (`/explore`) :** on glisse les champs d'une table Gold (ses mesures et toutes les colonnes des dimensions
+  liées, snowflake compris) sur les zones Axe, Couleur, Détail (3ᵉ dimension), Valeurs et Filtres. Par exemple : ventes par mois,
+  par région et par catégorie, seulement les commandes non annulées. Graphiques : colonnes, colonnes empilées, barres, ligne,
+  aire, aire empilée, camembert, anneau, nuage de points, heatmap, tableau croisé avec totaux, KPI, table. On peut exporter
+  en CSV ou enregistrer le graphique dans un tableau de bord. Chaque vue devient UNE requête SQL en lecture seule, exécutée
+  par le moteur de SQL Studio avec les droits de l'utilisateur (onglet « SQL » pour la voir).
+- **Tableaux de bord :** les mêmes types de graphiques, et une option « Split by » (une série par valeur d'une colonne).
+- **Thème sombre et thème clair :** bouton soleil / lune en bas de la barre latérale (et en haut à droite de la page de connexion). Le choix est gardé dans le navigateur ; le thème sombre reste celui par défaut. Les couleurs sont des variables CSS dans `frontend/app/globals.css` (`:root` pour le sombre, `html.light` pour le clair).
 
-### Parcours complet de la boutique
+### Scénario complet : Bronze → Silver → star schema → warehouse → tableau de bord → analyste IA
 
-La pile étant démarrée, depuis le dossier de cette semaine (avec `httpx` installé, par exemple dans le venv du backend) :
+1. Démarrez la pile : `docker compose up -d --build`, et Ollama sur le PC avec `qwen3:8b`.
+2. Construisez tout le parcours (avec `httpx` installé, par exemple dans le venv du backend) :
 
-```powershell
-python samples/demo_shop_star.py --url http://localhost:8000 --password <ORBIT_DEMO_PASSWORD> --source-password <DEMO_SOURCE_DB_PASSWORD>
-```
+   ```powershell
+   python samples/demo_shop_star.py --url http://localhost:8000 --password <ORBIT_DEMO_PASSWORD> --source-password <DEMO_SOURCE_DB_PASSWORD>
+   ```
 
-Le script enchaîne : `bronze.shop_*` → `silver.*_clean` → `gold.dim_customer` (historique SCD2), `dim_product`, `dim_date`, `dim_status`, `fact_orders`, `revenue_by_region_month` → copie dans `warehouse.*`.
-
-Pour vérifier le résultat directement dans le warehouse :
-
-```powershell
-docker compose exec warehouse-db psql -U orbit_warehouse -d orbit_warehouse -c "SELECT count(*), sum(amount) FROM warehouse.fact_orders"
-```
+3. **Bronze et Silver :** dans *Lakehouse Catalog*, ouvrez `silver.orders_clean`, puis l'onglet *Lineage*.
+4. **Star schema :** ouvrez `gold.fact_orders`, puis l'onglet *Data model*.
+5. **Warehouse :** la page *Warehouse* montre les tables publiées et leurs totaux comparés à Gold.
+6. **Tableau de bord :** connecté en analyste, ouvrez *Dashboards* → *Shop star schema*.
+7. **Analyste IA :** ajoutez dans *Glossary* le terme *Net revenue* (« somme de `amount` des commandes au statut `completed` »), puis demandez dans *AI Analyst* : *What is the net revenue by customer region?* La réponse joint `gold.fact_orders` à `gold.dim_customer` et chaque chiffre est vérifié.
 
 ---
 
 ## 1. Prérequis
 
 - **Docker Desktop** (démarré), avec au moins **6 Go de mémoire** alloués (10 conteneurs, dont Kafka et MySQL).
+- **Ollama** (https://ollama.com) installé **sur le PC** pour l'analyste IA, avec le modèle `qwen3:8b` (≈ 5,2 Go).
+  Avec une carte NVIDIA de 6 Go (RTX 3060, mesuré), une question prend de 40 s à 4 min selon sa complexité (le modèle fait 2 à
+  3 appels, et une partie tourne sur le processeur) ; une carte de 8 Go ou plus est nettement plus rapide ; sans GPU, c'est lent. Le reste de la plateforme marche sans Ollama.
 - Pour lancer sans Docker ou exécuter les tests : **Python 3.11** et **Node.js 20+** (testé avec Node 22).
 
 ## 2. Lancement avec Docker (méthode recommandée)
 
-Toutes les commandes se lancent depuis le dossier `orbit_ai_semaine5`.
+Toutes les commandes se lancent depuis le dossier `orbit_ai_semaine6`.
 
 **Étape 1 — le fichier `.env`**
 
-Un `.env` déjà rempli est fourni : il reprend celui de la semaine 4, avec en plus une clé de chiffrement (`ORBIT_FERNET_KEY`) et un
-mot de passe pour les bases de démonstration (`DEMO_SOURCE_DB_PASSWORD`), générés aléatoirement. Pour repartir de zéro :
+Un `.env` déjà rempli est fourni : il reprend celui de la semaine 5, avec en plus les limites de SQL Studio
+(`ORBIT_SQL_MAX_ROWS`, `ORBIT_SQL_TIMEOUT_S`) et la configuration d'Ollama (`ORBIT_OLLAMA_*`). Pour repartir de zéro :
 
 ```powershell
 copy .env.example .env
@@ -93,24 +113,34 @@ L'API refuse de démarrer si une valeur `CHANGE_ME` est restée.
 > Ne changez pas `ORBIT_FERNET_KEY` une fois des sources créées : leurs identifiants ne pourraient plus être déchiffrés
 > (il faudrait les ressaisir).
 
-**Étape 2 — arrêter la semaine 4 si elle tourne** (mêmes ports) :
+**Étape 2 — arrêter la semaine 5 si elle tourne** (mêmes ports) :
 
 ```powershell
-cd ..\orbit_ai_semaine4
-docker compose down        # garde les données de la semaine 4
 cd ..\orbit_ai_semaine5
+docker compose down        # garde les données de la semaine 5
+cd ..\orbit_ai_semaine6
 ```
 
-**Étape 3 — construire et démarrer**
+**Étape 3 — démarrer Ollama sur le PC** (pour l'analyste IA)
+
+```powershell
+ollama pull qwen3:8b       # une seule fois (≈ 5,2 Go)
+ollama serve               # si Ollama n'est pas déjà lancé (icône dans la barre des tâches)
+```
+
+Les conteneurs joignent Ollama à l'adresse `http://host.docker.internal:11434` (`ORBIT_OLLAMA_URL_DOCKER`). Ollama n'est pas
+dans Docker : il utilise directement la carte graphique du PC.
+
+**Étape 4 — construire et démarrer**
 
 ```powershell
 docker compose up -d --build
 ```
 
-Le premier lancement prend plusieurs minutes (images Kafka, MySQL…). L'API applique les migrations Alembic (`0001`, `0002`, `0003`)
+Le premier lancement prend plusieurs minutes (images Kafka, MySQL…). L'API applique les migrations Alembic (`0001` à `0004`)
 et crée les comptes de démo ; les bases de démonstration sont remplies automatiquement à leur premier démarrage.
 
-**Étape 4 — vérifier**
+**Étape 5 — vérifier**
 
 ```powershell
 docker compose ps
@@ -125,19 +155,19 @@ Les 10 services doivent être `healthy` :
 | `redis` | file de tâches |
 | `kafka` | streaming (Kafka 3.8, mode KRaft) |
 | `api` | API FastAPI |
-| `worker` | exécution des chargements et des pipelines + planificateur (Celery beat) |
+| `worker` | exécution des chargements, des pipelines et des entraînements ML + planificateur (Celery beat) |
 | `frontend` | interface Next.js |
 | `demo-source-db` | source de démo PostgreSQL « shop » (clients, produits, commandes) |
 | `mysql-source` | source de démo MySQL « inventory » (entrepôts, niveaux de stock) |
 | `demo-rest-api` | source de démo API REST « support desk » (tickets, agents, événements) |
 
-**Étape 5 — ouvrir l'application**
+**Étape 6 — ouvrir l'application**
 
 | Service | Adresse |
 |---|---|
 | Interface web | http://localhost:3000 |
 | Documentation de l'API (Swagger) | http://localhost:8000/docs |
-| Santé (base, stockage, file de tâches, Kafka) | http://localhost:8000/api/v1/health |
+| Santé (base, stockage, file de tâches, Kafka, Ollama) | http://localhost:8000/api/v1/health |
 | Console MinIO | http://localhost:9001 — identifiant `orbitminio`, mot de passe = `MINIO_ROOT_PASSWORD` |
 
 **Arrêter**
@@ -161,6 +191,11 @@ docker compose down -v     # arrête et SUPPRIME toutes les données (bases, fic
 | `npm ci` échoue pendant le build du `frontend` (« package.json and package-lock.json … are in sync », souvent avec `picomatch`) | Régénérer le fichier avec l'image Docker : `docker run --rm -v "${PWD}\frontend:/app" -w /app node:22-alpine npm install --package-lock-only`, puis `docker compose up -d --build`. |
 | L'API ne démarre pas : erreur d'authentification PostgreSQL | PostgreSQL ne fixe son mot de passe qu'au **premier** démarrage. Si `POSTGRES_PASSWORD` (ou `DEMO_SOURCE_DB_PASSWORD`) a changé ensuite, faire `docker compose down -v` (supprime les données) puis `docker compose up -d`. |
 | L'API refuse de démarrer (« Unsafe configuration ») | Une valeur `CHANGE_ME` est restée dans `.env`, ou `ORBIT_FERNET_KEY` n'est pas une clé Fernet valide. |
+| Analyste IA : « Ollama is not reachable » | Ollama ne tourne pas sur le PC : lancer `ollama serve` (ou l'application Ollama), puis vérifier http://localhost:11434. |
+| Analyste IA : « The model qwen3:8b is not installed » | `ollama pull qwen3:8b`. |
+| Analyste IA : réponse très lente ou délai dépassé | Le premier appel charge le modèle en mémoire (≈ 30 s). Avec une carte de 6 Go, une partie du modèle tourne sur le processeur : une réponse peut prendre 1 à 3 min si le PC est occupé. Chaque appel au modèle est limité à `ORBIT_OLLAMA_TIMEOUT_S` (300 s) ; sans GPU, l’augmenter dans `.env` puis `docker compose up -d`. |
+| SQL Studio : « Dataset … does not exist or your role cannot read it » | Le nom doit être `couche.dataset` (ex. `gold.revenue_by_region`) et le dataset autorisé pour votre rôle (page du dataset → Access). |
+| Une expérience ML reste « queued » | Le worker ne tourne pas (`docker compose logs worker`). |
 | « Cannot reach the ORBIT API » dans le navigateur | Ouvrir l'application sur `http://localhost:3000` ou `http://127.0.0.1:3000`, sans transfert de port VS Code. |
 
 ## 3. Comptes de démonstration et rôles
@@ -170,59 +205,59 @@ Mot de passe = valeur de `ORBIT_DEMO_PASSWORD` dans `.env`.
 | Email | Rôle | Ce qu'il peut faire |
 |---|---|---|
 | `admin@orbit.local` | Administrateur | tout, plus gestion des utilisateurs / rôles et journal d'audit |
-| `engineer@orbit.local` | Data Engineer | connecter des sources, créer / lancer / planifier des chargements, gérer les topics Kafka et le producteur de démo, importer des fichiers, pipelines, règles de qualité |
-| `analyst@orbit.local` | Analyste | tout consulter (sources, jobs, exécutions, streaming, catalogue, pipelines, qualité) et traiter les anomalies de qualité |
+| `engineer@orbit.local` | Data Engineer | sources, chargements, Kafka, import de fichiers, pipelines, règles de qualité, **droits d'accès des datasets** ; SQL Studio et analyste IA ; consulter les expériences ML et le registre |
+| `analyst@orbit.local` | Analyste | tout consulter, traiter les anomalies ; SQL Studio et analyste IA ; **entraîner des modèles, les enregistrer et changer leur étape** dans le registre |
 
-## 4. Scénario de démonstration (livrable semaine 5, ~15 minutes)
+## 4. Scénario de démonstration (livrable semaine 6, ~20 minutes)
 
-Connecté avec `engineer@orbit.local`. Dans l'assistant **Data Sources → Connect a source**, chaque source passe par :
-connexion → **test** → **découverte du schéma** → **job d'ingestion**.
+**Préparation (engineer@orbit.local, 3 minutes)** — charger les données de la boutique de démo comme en semaine 5 :
+**Data Sources → Connect a source → PostgreSQL** (hôte `demo-source-db`, port `5432`, base `shop`, utilisateur `shop_reader`,
+mot de passe = `DEMO_SOURCE_DB_PASSWORD`), puis trois jobs **Full load** en nommant les datasets Bronze `shop_orders`,
+`shop_customers` et `shop_products`.
 
-**A. PostgreSQL — chargement complet**
-1. Connecteur **PostgreSQL** : nom « Shop », hôte `demo-source-db`, port `5432`, base `shop`, utilisateur `shop_reader`,
-   mot de passe = `DEMO_SOURCE_DB_PASSWORD`. **Test** → OK.
-2. Découverte : `public.customers`, `public.orders`, `public.products` (types, clé primaire **PK**, colonnes candidates au
-   *watermark*). Choisir `public.orders` → mode **Full load** → **Activate the source & create the job** : ~9 000 lignes en Bronze.
+**A. SQL Studio (analyst@orbit.local)**
+1. **SQL Studio** : à gauche, les datasets lisibles et leurs colonnes (clic = insertion, ▶ = aperçu dans un nouvel onglet).
+2. Requête (Ctrl+Entrée pour exécuter) :
+   ```sql
+   SELECT c.region, date_trunc('month', o.order_date) AS month, round(sum(o.amount), 2) AS revenue, count(*) AS orders
+   FROM bronze.shop_orders o JOIN bronze.shop_customers c USING (customer_id)
+   WHERE o.status = 'completed'
+   GROUP BY 1, 2 ORDER BY 2, 1
+   ```
+   Résultat, durée, nombre de lignes et datasets lus. Onglet **Chart** : axe X `month`, séries `revenue` → courbe.
+3. **Export CSV** → fichier téléchargé ; **Save** → la requête apparaît dans **Saved** pour tous les utilisateurs ;
+   **History** : vos exécutions (réussies, échouées, annulées) — personnelles.
+4. Essayer `DELETE FROM bronze.shop_orders` ou `SELECT * FROM read_csv('/etc/passwd')` : refusés avec la raison.
+   Une requête trop longue s'arrête au délai (`ORBIT_SQL_TIMEOUT_S`) ou avec **Cancel**.
 
-**B. PostgreSQL — chargement incrémental planifié**
-3. Sur la page de la source → **New job** → `public.customers`, mode **Incremental**, watermark `updated_at`,
-   cocher **Repeat automatically** toutes les `1` minute.
-4. Le premier chargement lit toutes les lignes ; les suivants (lancés par le planificateur, déclencheur `schedule`) ne lisent
-   que les lignes plus récentes que le *watermark* affiché dans le job — ici 0 tant que la source ne change pas.
+**B. Machine Learning (analyst@orbit.local)**
+5. **ML Training → New training run** : dataset `bronze.shop_orders`, cible `amount` (→ régression), modèle **Random forest**,
+   variables `quantity`, `product_id`, `status`, `order_date`. **Train model** : l'entraînement tourne dans le worker.
+6. Résultat : R², MAE et RMSE **comparés à la baseline** (prédire la moyenne), graphique réel vs prédit, importance des variables,
+   journal. **Reproduce** relance avec exactement la même version du dataset, le même découpage et la même graine.
+7. Deuxième expérience : cible `status` (→ classification), **Gradient boosting** — précision vs classe la plus fréquente, matrice
+   de confusion, précision / rappel par classe. Si le modèle ne bat pas la baseline, l'écran le montre (en orange).
+8. Cocher deux expériences → **Compare** : métriques côte à côte, meilleure valeur en vert.
+9. **Register model** (nom `order_amount_regressor`) → **Model registry** : passer la version en **Staging** puis **Production** ;
+   enregistrer une seconde version et la passer en production : la première est archivée automatiquement.
 
-**C. MySQL**
-5. Connecteur **MySQL** : hôte `mysql-source`, port `3306`, base `inventory`, utilisateur `inventory_reader`, même mot de passe.
-   Table `stock_levels`, mode **Incremental** sur `updated_at`.
+**C. Analyste IA (analyst@orbit.local, Ollama démarré)**
+10. **AI Analyst** : l'encadré en bas à gauche indique le modèle local (`qwen3:8b`), son état et le nombre de datasets lisibles.
+11. Question : *« Which customer region has the highest revenue from completed orders? »* (1 à 2 min sur une carte de 6 Go). La réponse montre :
+    - le texte, marqué **AI-generated**, et le badge **n/n numbers verified against the result** ;
+    - le tableau et le graphique du résultat ;
+    - **Evidence** : interprétation, plan, SQL exécuté (lecture seule, avec vos droits), datasets lus (version, fraîcheur, qualité),
+      durée de chaque appel au modèle. **Open in SQL Studio** ouvre la requête dans un onglet.
+12. Question de suivi dans la même conversation : *« And how did its revenue change between the last two months? »* — ORBIT calcule
+    lui-même la hausse ou la baisse (encadré « Computed by ORBIT ») et vérifie que le texte va dans le même sens.
+13. Question hors données (*« What is our marketing ROI? »*) → « Not answerable from your data », sans SQL inventé.
 
-**D. API REST**
-6. Connecteur **REST API** : URL `http://demo-rest-api:8080`, endpoints `/api/tickets` et `/api/agents` (une ligne chacun),
-   authentification **bearer**, jeton `orbit-demo-token`, pagination **page** (`page`, `limit`, taille `100`).
-7. `/api/tickets` en mode **Scheduled full load** toutes les 1 minute : 1 200 tickets lus sur 12 pages ; les agents (objets
-   imbriqués) sont aplatis en colonnes (`team_name`, `team_region`…).
+**D. Droits d'accès (engineer@orbit.local puis analyst@orbit.local)**
+14. **Lakehouse Catalog → shop_customers → Access** : cocher seulement *Data Engineer*.
+15. Avec l'analyste : le dataset disparaît du catalogue et de SQL Studio, la requête du point 2 est refusée, et l'analyste IA
+    ne le voit plus (il répond avec les autres datasets ou dit qu'il ne peut pas répondre). Remettre « all roles » ensuite.
 
-**E. Kafka — streaming vers Bronze, débit et lag**
-8. **Kafka Streaming** → **Demo producer** : 25 événements / s pendant 300 s, 4 % de messages invalides → **Start producing**
-   (le topic `orbit.demo.order_events` est créé automatiquement).
-9. **Connect a Kafka topic** : laisser *Bootstrap servers* vide (= broker de la plateforme), topic `orbit.demo.order_events`.
-   La découverte déduit le schéma des messages JSON (`order_amount` double, `occurred_at` timestamp…).
-10. Mode **Streaming**, lot toutes les `5` secondes. Toutes les 10 s, le *stream tick* mesure les *offsets* et lance un lot s'il
-    y a des messages non lus : sur la page **Kafka Streaming**, suivre en direct
-    - les messages **produits / s** et **consommés / s**, et le **lag** (graphique et indicateurs) ;
-    - le job : lag, lots et lignes de la dernière heure, messages mis de côté (JSON invalide, mauvais type) ;
-    - le topic (clic) : partitions, *offsets*, groupes de consommateurs et leur lag, derniers messages.
-11. Arrêter le producteur : le lag redescend à 0 ; `bronze.<nom>` a une nouvelle version par lot (mode *append*), chaque ligne
-    garde `kafka_partition` et `kafka_offset`.
-
-**F. Suivi**
-12. **Ingestion Jobs** : tous les jobs (mode, planification, prochaine exécution), l'historique des exécutions (déclencheur
-    `manual` / `schedule` / `stream` / `retry`), le détail d'une exécution (journaux, lignes mises de côté, *watermark* ou *offsets*),
-    relance et annulation.
-13. **Dashboard** : sources actives, ingestion sur 7 jours, chargements planifiés, lag Kafka, jobs en échec répété.
-14. Connecté avec `analyst@orbit.local` : tout est visible, mais créer une source ou lancer un job est refusé ; le mot de passe
-    d'une source n'est jamais affiché.
-
-Bonus : les pipelines de la semaine 4 peuvent maintenant partir de ces datasets Bronze (ex. `bronze.order_events` →
-agrégation par région → `gold`).
+**E. Tableau de bord** : nouvelle ligne SQL Studio (requêtes sur 7 jours), expériences et modèles en production, questions à l'IA.
 
 ## 5. Lancement sans Docker pour l'application
 
@@ -246,7 +281,10 @@ cd backend
 .venv\Scripts\activate
 celery -A app.worker.celery_app worker -B -l info --pool=solo
 
-# 4. Frontend (terminal 3)
+# 4. Ollama (si pas déjà lancé) — l'API utilise ORBIT_OLLAMA_URL=http://localhost:11434
+ollama serve
+
+# 5. Frontend (terminal 4)
 cd frontend
 npm ci
 npm run dev
@@ -260,7 +298,7 @@ API REST `http://localhost:8089`, Kafka `localhost:9094`.
 ```powershell
 cd backend
 .venv\Scripts\activate
-pytest            # 216 tests
+pytest            # 276 tests (1 ignoré sans Ollama : voir plus bas)
 ruff check .
 
 cd ..\frontend
@@ -280,26 +318,40 @@ docker compose up -d demo-source-db mysql-source kafka
 |---|---|
 | `test_connectors.py` | catalogue des connecteurs, rôles, API REST (authentification, pagination page / curseur, objets imbriqués, adresses interdites, incrémental, planification), PostgreSQL (types et clés du catalogue, incrémental, session en lecture seule, mauvais mot de passe), MySQL (incrémental) |
 | `test_streaming.py` | décodage et typage des messages, mise de côté des messages invalides, validation, topics, lots de streaming, *offsets* et lag, au moins une fois (écriture Bronze en échec → mêmes messages relus), métriques, producteur de démo |
-| `test_auth_roles.py`, `test_imports.py`, `test_schema_discovery.py`, `test_pipelines.py`, `test_quality.py` | semaines 3 et 4 |
+| `test_sql.py` | garde lecture seule (15 requêtes refusées), bac à sable DuckDB même si la garde était contournée, résultats comparés à un calcul indépendant, jointure entre couches, limite de lignes, délai et annulation, droits d'accès des datasets partout, historique privé, requêtes enregistrées, export CSV (en-têtes lisibles par le navigateur) |
+| `test_ml.py` | rôles, validation (cible, fuite de la cible, paramètres, découpage), régression meilleure que la baseline, importance des variables cohérente avec les données, reproductibilité, artefact rechargeable, classification (matrice de confusion, découpage temporel), comparaison, registre (versions, une seule en production) |
+| `test_ai.py` | Ollama indisponible, réponse vérifiée, chiffres inventés signalés, SQL refusé puis réparé, droits (le modèle ne voit jamais un dataset non autorisé, injection dans une description traitée comme une donnée), question sans réponse, conversations privées, erreurs de sens (hausse / baisse) rejouées depuis de vraies sorties de `qwen3:8b` |
+| `test_auth_roles.py`, `test_imports.py`, `test_schema_discovery.py`, `test_pipelines.py`, `test_quality.py`, `test_connectors.py`, `test_streaming.py` | semaines 3 à 5 |
 
-## 7. API (ajouts de la semaine 5)
+L'analyste IA est testé avec un LLM simulé (réponses scriptées) pour que les tests soient rapides et reproductibles. Un test
+supplémentaire interroge le **vrai** `qwen3:8b` (Ollama lancé) :
 
-Documentation complète : http://localhost:8000/docs
+```powershell
+$env:ORBIT_TEST_OLLAMA = "1"; pytest tests/test_ai.py::test_real_ollama -s
+```
+
+Le détail des cas de test (objectif, données, résultat attendu, test automatisé correspondant) est dans
+[`docs/CAHIER_DE_TESTS.md`](docs/CAHIER_DE_TESTS.md).
+
+## 7. API (ajouts de la semaine 6)
+
+Documentation complète : http://localhost:8000/docs — les routes des semaines 3 à 5 sont inchangées.
 
 | Méthode et route | Rôle requis | Description |
 |---|---|---|
-| `GET /api/v1/connectors` | connecté | connecteurs disponibles et leurs champs de configuration |
-| `GET /api/v1/sources`, `GET …/{id}`, `GET …/{id}/objects` | tous | sources, objets découverts (schéma, échantillon) |
-| `POST /api/v1/sources`, `PATCH …/{id}`, `DELETE …/{id}` | admin, data engineer | créer / modifier / supprimer une source (identifiants chiffrés) |
-| `POST /api/v1/sources/{id}/test`, `…/discover`, `…/activate`, `…/disable` | admin, data engineer | tester, découvrir le schéma, activer, désactiver |
-| `GET /api/v1/ingestion-jobs`, `GET …/{id}` | tous | jobs d'ingestion |
-| `POST /api/v1/ingestion-jobs`, `PATCH …/{id}`, `DELETE …/{id}` | admin, data engineer | créer (complet / incrémental / planifié / streaming), modifier la planification, supprimer |
-| `POST /api/v1/ingestion-jobs/{id}/run`, `…/pause`, `…/resume`, `…/reset-watermark` | admin, data engineer | lancer, mettre en pause, reprendre, remettre le *watermark* à zéro |
-| `GET /api/v1/ingestion-runs`, `GET …/{id}`, `GET …/{id}/quarantine` | tous | historique, détail (journaux), lignes mises de côté |
-| `POST /api/v1/ingestion-runs/{id}/retry`, `…/cancel` | admin, data engineer | relancer, annuler |
-| `GET /api/v1/streaming/cluster`, `…/topics`, `…/topics/{name}`, `…/topics/{name}/messages` | tous | broker, topics, partitions, groupes et lag, derniers messages |
-| `GET /api/v1/streaming/metrics?window=15m\|1h\|24h`, `GET …/jobs` | tous | débit et lag, jobs de streaming |
-| `POST /api/v1/streaming/topics`, `…/demo-producer`, `…/demo-producer/stop`, `…/tick` | admin, data engineer | créer un topic, producteur de démo, lancer un *tick* immédiatement |
+| `PATCH /api/v1/datasets/{id}` | admin, data engineer | description et rôles autorisés (`allowed_roles`, vide = tous) |
+| `GET /api/v1/sql/info`, `GET /api/v1/sql/schema` | tous | moteur et limites ; datasets lisibles et leurs colonnes |
+| `POST /api/v1/sql/execute`, `POST /api/v1/sql/validate` | tous | exécuter / vérifier une requête lecture seule |
+| `POST /api/v1/sql/runs/{run_id}/cancel` | tous | annuler sa requête en cours |
+| `POST /api/v1/sql/export` | tous | résultat en CSV (≤ 100 000 lignes, en-têtes `X-Orbit-Rows`, `X-Orbit-Truncated`) |
+| `GET /api/v1/sql/history` | tous | son historique |
+| `GET/POST /api/v1/sql/saved`, `PATCH/DELETE …/{id}` | tous (modifier : l'auteur ou un admin) | requêtes enregistrées partagées |
+| `GET /api/v1/ml/catalog`, `…/summary`, `…/datasets`, `…/experiments`, `…/experiments/{id}`, `…/models` | tous | modèles disponibles, datasets utilisables, expériences (`?ids=a,b` pour comparer), registre |
+| `POST /api/v1/ml/experiments`, `…/{id}/rerun`, `…/{id}/cancel` | admin, analyste | entraîner (202, en arrière-plan), reproduire, annuler |
+| `POST /api/v1/ml/experiments/{id}/register`, `POST /api/v1/ml/models/{id}/stage` | admin, analyste | enregistrer une version, changer son étape |
+| `GET /api/v1/ai/status` | tous | Ollama joignable, modèle installé, nombre de datasets lisibles |
+| `POST /api/v1/ai/ask` | tous | poser une question (nouvelle conversation ou suite) |
+| `GET /api/v1/ai/conversations`, `GET/DELETE …/{id}` | tous (ses conversations seulement) | conversations privées |
 
 ## 8. Fonctionnement
 
@@ -335,10 +387,39 @@ Documentation complète : http://localhost:8000/docs
   **lag** = *offset* de fin − position validée. Aucune valeur n'est estimée.
 - Un job de streaming en échec répété ralentit automatiquement (intervalle × 2 par échec consécutif, au plus 1 h).
 
+### SQL Studio : lecture seule en trois couches
+1. **Garde statique** (sqlglot) : exactement une requête `SELECT` / `WITH … SELECT` / `UNION` ; aucune commande (`INSERT`, `COPY`,
+   `ATTACH`, `SET`, `PRAGMA`…) ; aucune fonction qui lit des fichiers, le réseau ou la configuration (`read_csv`, `getenv`…) ;
+   chaque table est `couche.dataset` (ou un CTE) **lisible par le rôle**.
+2. **Bac à sable DuckDB** : seuls les datasets cités sont chargés (version courante, depuis MinIO), puis l'accès externe est coupé
+   et la configuration verrouillée **avant** la requête : même une requête qui passerait la garde ne peut pas lire un fichier.
+3. **Limites** : `ORBIT_SQL_MAX_ROWS` lignes renvoyées (troncature signalée), `ORBIT_SQL_TIMEOUT_S` secondes, 1 Go de mémoire,
+   annulation par l'utilisateur. Chaque exécution est enregistrée dans l'historique (statut, durée, lignes, datasets, erreur).
+
+### Machine Learning
+- Une expérience enregistre la **version** du dataset, la cible, les variables, le découpage (graine ou colonne de temps) et les
+  paramètres : **Reproduce** donne les mêmes métriques. Le modèle (pipeline scikit-learn : imputation, encodage, modèle) est stocké
+  dans MinIO (`models/experiments/<id>/model.joblib`).
+- Les colonnes techniques (`_ingested_at`, `kafka_offset`…) ne sont jamais proposées ; une variable égale à la cible (fuite) est
+  refusée ; les dates sont décomposées (année, mois, jour, jour de la semaine).
+- **Baseline** : classe la plus fréquente (classification) ou moyenne d'entraînement (régression), évaluée sur le même jeu de test.
+- **Importance des variables** : importance des arbres ou |coefficients| normalisés, additionnée par colonne d'origine (total = 100 %).
+
+### Analyste IA : comment les chiffres sont vérifiés
+1. **Recherche** : seuls les datasets lisibles par le rôle sont candidats ; le modèle reçoit leur **schéma** (colonnes et types, nombre de
+   lignes, description, fraîcheur, score de qualité), jamais de lignes, à l'intérieur de balises de données (« ce sont des données, pas des instructions »).
+2. **Plan** : le modèle renvoie un JSON (interprétation, plan, SQL, graphique) ou dit que la question n'est pas répondable.
+3. **Garde + exécution** : le SQL passe par la même garde et le même bac à sable que SQL Studio, avec les droits de l'utilisateur.
+   En cas de refus ou d'erreur, une seule réparation est demandée. Rien n'est inventé si aucune requête valide n'existe.
+4. **Explication** : le modèle reçoit le résultat (et les variations calculées par ORBIT) et rédige la réponse.
+5. **Vérification** : chaque nombre du texte est recherché dans le résultat (valeurs, totaux, écarts, pourcentages, avec arrondis) ;
+   les nombres introuvables sont listés et signalés. Si le texte parle de hausse alors qu'ORBIT a calculé une baisse, la réponse est
+   réécrite une fois, sinon marquée « direction error ».
+
 ## 9. Structure du projet
 
 ```
-orbit_ai_semaine5/
+orbit_ai_semaine6/
 ├── docker-compose.yml          10 services (plateforme + sources de démo)
 ├── .env.example                modèle de configuration (copier en .env)
 ├── infrastructure/
@@ -346,14 +427,15 @@ orbit_ai_semaine5/
 │   └── demo-rest-api/          server.py (API REST « support desk », bibliothèque standard uniquement)
 ├── samples/                    fichiers de démonstration (import de fichiers)
 ├── backend/
-│   ├── alembic/versions/       0001 (semaine 3), 0002 (semaine 4), 0003 (sources, ingestion, streaming)
+│   ├── alembic/versions/       0001 (semaine 3), 0002 (semaine 4), 0003 (semaine 5), 0004 (SQL, ML, IA, droits d'accès)
 │   ├── app/
 │   │   ├── connectors/         PostgreSQL / MySQL (sql.py), API REST (rest.py), Kafka (kafka.py), base commune, inférence
-│   │   ├── services/           sources, ingestion, scheduler (planification), streaming (métriques, producteur), + semaines 3-4
+│   │   ├── services/           sql_engine (garde + bac à sable), sql_studio, ml, llm (Ollama), ai_analyst, + semaines 3-5
 │   │   ├── worker/             Celery : exécutions, planificateur (60 s), stream tick (10 s), producteur de démo
-│   │   └── api/v1/             + sources, ingestion, streaming
-│   └── tests/                  216 tests (pytest)
-└── frontend/app/(app)/         + sources (liste, assistant, détail), ingestion (jobs, exécutions), streaming
+│   │   └── api/v1/             + sql, ml, ai
+│   └── tests/                  276 tests (pytest)
+├── docs/CAHIER_DE_TESTS.md     cahier de tests (semaines 3 à 6)
+└── frontend/app/(app)/         + sql (SQL Studio), ml (expériences, registre), ai-analyst
 ```
 
 ## 10. Créer le dépôt Git
@@ -363,7 +445,7 @@ Le dossier n'est pas un dépôt Git. Pour le créer :
 ```powershell
 git init
 git add .
-git commit -m "Semaine 5 : connecteurs PostgreSQL / MySQL / REST, incrémental, planification, streaming Kafka (débit, lag)"
+git commit -m "Semaine 6 : SQL Studio, Machine Learning et registre de modèles, analyste IA (Ollama), cahier de tests"
 ```
 
 Le fichier `.env` (secrets) est exclu par `.gitignore` et ne doit jamais être commité.

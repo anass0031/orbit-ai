@@ -47,12 +47,12 @@ export default function IngestionRunPage() {
 
   return (
     <PageContainer>
-      <Link href="/ingestion" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-white"><ArrowLeft className="w-3.5 h-3.5" /> Ingestion jobs</Link>
+      <Link href="/ingestion" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-orbit-text"><ArrowLeft className="w-3.5 h-3.5" /> Ingestion jobs</Link>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-white">{run.job_name}</h2>
+              <h2 className="text-base font-bold text-orbit-text">{run.job_name}</h2>
               {run.job_mode && <Badge tone="purple">{MODE_LABEL[run.job_mode]}</Badge>}
               <StatusPill status={run.status} />
               {run.attempt > 1 && <Badge tone="amber">attempt {run.attempt}</Badge>}
@@ -80,7 +80,7 @@ export default function IngestionRunPage() {
             [run.job_mode === "streaming" ? "Kafka offsets" : "Watermark", run.watermark_to ? `${run.watermark_from ?? "start"} → ${run.watermark_to}` : "—"],
           ].map(([k, v]) => (
             <div key={k} className="p-3 rounded-lg bg-orbit-bg border border-orbit-border min-w-0">
-              <div className="orbit-label">{k}</div><div className="text-white mt-1 font-mono break-all">{v}</div>
+              <div className="orbit-label">{k}</div><div className="text-orbit-text mt-1 font-mono break-all">{v}</div>
             </div>
           ))}
         </div>

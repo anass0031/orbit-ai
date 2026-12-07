@@ -200,8 +200,8 @@ def _entity_table(entities: dict[str, list[dict]], wanted: str, notes: list[str]
         raise ParseError(f"Entity '{wanted}' not found. Available entities: {', '.join(entities)}")
     rows = entities[wanted]
     columns = list(dict.fromkeys(k for r in rows for k in r))
-    return RawTable(columns=columns, rows=[[_cell(r.get(c)) for c in columns] for r in rows], notes=notes, sheets=list(entities) if len(entities) > 1 else [],
-                    options_used={**options, "sheet_name": wanted})
+    return RawTable(columns=columns, rows=[[_cell(r.get(c)) for c in columns] for r in rows], notes=notes,
+                    sheets=list(entities) if len(entities) > 1 else [], options_used={**options, "sheet_name": wanted})
 
 
 def _document(data: bytes, fmt: str, opts: ParseOptions, filename: str) -> RawTable:

@@ -3,7 +3,7 @@
     bronze.shop_orders / shop_customers / shop_products
     → silver.orders_clean / customers_clean / products_clean
     → gold.dim_customer (SCD2) · dim_product · dim_date · dim_status · fact_orders · revenue_by_region_month
-    → warehouse.* (PostgreSQL)
+    → warehouse.* (PostgreSQL) and the "Shop star schema" dashboard
 
 Usage (the stack must be running):  python samples/demo_shop_star.py --url http://localhost:8000 --password <ORBIT_DEMO_PASSWORD> --source-password <DEMO_SOURCE_DB_PASSWORD>
 """
@@ -139,7 +139,26 @@ def build(client, h, source_password: str, host: str = "demo-source-db", port: i
     graph = shop_graph(customers, products, orders)
     pid = _pipeline(client, h, "shop: star schema", lambda: _ok(client.post(f"{API}/pipelines", headers=h, json={"name": "shop: star schema", "graph": graph})))
     _ok(client.put(f"{API}/pipelines/{pid}", headers=h, json={"graph": graph}))
-    return {"run": _run(client, h, pid), "pipeline_id": pid}
+    run = _run(client, h, pid)
+    return {"run": run, "pipeline_id": pid, "dashboard": dashboard(client, h)}
+
+
+DASHBOARD = "Shop star schema"
+
+
+def dashboard(client, h) -> dict:
+    """Demo dashboard: every widget reads the star schema (facts joined to their dimensions)."""
+    region = "SELECT dim_customer.region, round(sum(fact_orders.amount), 2) AS revenue FROM gold.fact_orders JOIN gold.dim_customer ON fact_orders.customer_key = dim_customer.customer_key GROUP BY 1 ORDER BY 2 DESC"
+    month = "SELECT dim_date.year * 100 + dim_date.month AS period, round(sum(fact_orders.amount), 2) AS revenue FROM gold.fact_orders JOIN gold.dim_date ON fact_orders.date_key = dim_date.date_key GROUP BY 1 ORDER BY 1"
+    category = "SELECT dim_product.category, sum(fact_orders.quantity) AS units FROM gold.fact_orders JOIN gold.dim_product ON fact_orders.product_key = dim_product.product_key GROUP BY 1 ORDER BY 2 DESC"
+    body = {"title": DASHBOARD, "description": "Built on gold.fact_orders and its dimensions", "widgets": [
+        {"title": "Total revenue", "type": "kpi", "source": {"sql": "SELECT round(sum(amount), 2) AS revenue FROM gold.fact_orders"}, "width": 4},
+        {"title": "Orders", "type": "kpi", "source": {"sql": "SELECT count(*) AS orders FROM gold.fact_orders"}, "width": 4},
+        {"title": "Revenue by region", "type": "bar", "source": {"sql": region}, "x": "region", "y": ["revenue"], "width": 6},
+        {"title": "Revenue by month", "type": "line", "source": {"sql": month}, "x": "period", "y": ["revenue"], "width": 6},
+        {"title": "Units by category", "type": "pie", "source": {"sql": category}, "x": "category", "y": ["units"], "width": 6}]}
+    found = next((d for d in _ok(client.get(f"{API}/dashboards", headers=h)) if d["title"] == DASHBOARD), None)
+    return _ok(client.put(f"{API}/dashboards/{found['id']}", headers=h, json=body)) if found else _ok(client.post(f"{API}/dashboards", headers=h, json=body))
 
 
 if __name__ == "__main__":

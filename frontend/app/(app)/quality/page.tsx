@@ -66,7 +66,7 @@ function OverviewTab({ onOpen }: { onOpen: (datasetId: string) => void }) {
         <Card className="flex items-center gap-6">
           <ScoreRing score={data.score} size={96} />
           <div>
-            <div className="text-sm font-semibold text-white">Global quality score</div>
+            <div className="text-sm font-semibold text-orbit-text">Global quality score</div>
             <div className="text-xs text-orbit-muted mt-1">Mean of the dataset scores. A dataset score is the mean latest score of its enabled rules.</div>
             <div className="text-xs mt-2"><span className="text-orbit-redLight font-semibold">{data.open_issues}</span> <span className="text-orbit-muted">open anomalies</span></div>
           </div>
@@ -88,7 +88,7 @@ function OverviewTab({ onOpen }: { onOpen: (datasetId: string) => void }) {
                 const weakest = Object.entries(d.dimensions).sort((a, b) => a[1] - b[1])[0];
                 return (
                   <tr key={d.id}>
-                    <td><Link href={`/datasets/${d.id}`} className="font-mono text-white hover:text-orbit-purpleLight">{d.qualified_name}</Link></td>
+                    <td><Link href={`/datasets/${d.id}`} className="font-mono text-orbit-text hover:text-orbit-purpleLight">{d.qualified_name}</Link></td>
                     <td className={cn("font-mono font-semibold", scoreTone(d.quality_score))}>{d.quality_score ?? "—"}</td>
                     <td><button className="text-orbit-purpleLight hover:underline" onClick={() => onOpen(d.id)}>{d.rules}</button></td>
                     <td className={d.open_issues ? "text-orbit-redLight" : "text-orbit-muted"}>{d.open_issues}</td>
@@ -259,7 +259,7 @@ function RulesTab({ datasetId, setDatasetId }: { datasetId: string; setDatasetId
               return (
                 <tr key={r.id} className={r.enabled ? undefined : "opacity-50"}>
                   <td>
-                    <div className="text-white">{r.name}</div>
+                    <div className="text-orbit-text">{r.name}</div>
                     <div className="text-[11px] font-mono text-orbit-subtle">{r.rule_type}{r.column ? `(${r.column})` : ""} {Object.keys(r.params).length ? JSON.stringify(r.params) : ""}</div>
                   </td>
                   <td className="font-mono text-[11px]">{r.dataset_name}</td>
@@ -346,7 +346,7 @@ function IssuesTab() {
             <tbody>
               {data.items.map((i) => (
                 <tr key={i.id} className="cursor-pointer" onClick={() => { setOpen(i); setNote(""); }}>
-                  <td><div className="text-white">{i.title}</div><div className="text-[11px] text-orbit-subtle capitalize">{i.dimension}{i.column ? ` · ${i.column}` : ""}</div></td>
+                  <td><div className="text-orbit-text">{i.title}</div><div className="text-[11px] text-orbit-subtle capitalize">{i.dimension}{i.column ? ` · ${i.column}` : ""}</div></td>
                   <td className="font-mono text-[11px]">{i.dataset_name}</td>
                   <td><Badge tone={sevTone(i.severity)}>{i.severity}</Badge></td>
                   <td><StatusPill status={i.status} /></td>

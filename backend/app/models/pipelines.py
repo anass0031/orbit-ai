@@ -50,7 +50,7 @@ class PipelineRun(IdMixin, RunMixin, Base):
     # manual | schedule | new_data | after_pipeline | api | retry | backfill
     trigger: Mapped[str] = mapped_column(String(24), default="manual")
     params: Mapped[dict] = mapped_column(JSONType, default=dict)  # parameter values of this run
-    # results of the destination nodes: [{node_id, type, status, message, details}]
+    # results of the destination / ML / AI nodes: [{node_id, type, status, message, details}]
     artifacts: Mapped[list] = mapped_column(JSONType, default=list)
 
 

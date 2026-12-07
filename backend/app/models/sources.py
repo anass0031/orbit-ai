@@ -27,6 +27,8 @@ class DataSource(IdMixin, TimestampMixin, Base):
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # PostgreSQL / MySQL: may pipelines write into this database ("Database output")? Off by default.
     write_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # data domain given to the Bronze datasets loaded from this source
+    domain_id: Mapped[str | None] = mapped_column(ForeignKey("domains.id", ondelete="SET NULL"))
 
 
 class SourceObject(IdMixin, TimestampMixin, Base):

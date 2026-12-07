@@ -35,7 +35,7 @@ export function SchemaTable({ schema, primaryKey = [] }: { schema: ColumnSchema[
         <tbody>
           {schema.map((c) => (
             <tr key={c.name} className={c.metadata ? "opacity-60" : undefined}>
-              <td className="font-mono text-[11px] text-white whitespace-nowrap">
+              <td className="font-mono text-[11px] text-orbit-text whitespace-nowrap">
                 <span className="inline-flex items-center gap-1.5">
                   {c.name}
                   {primaryKey.includes(c.name) && (

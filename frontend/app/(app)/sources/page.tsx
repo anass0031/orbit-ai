@@ -39,7 +39,7 @@ export default function SourcesPage() {
                   <td>
                     <span className="flex items-center gap-3">
                       <ConnectorIcon type={s.connector_type} />
-                      <span><span className="text-white font-semibold block">{s.name}</span>
+                      <span><span className="text-orbit-text font-semibold block">{s.name}</span>
                         <span className="text-[11px] text-orbit-muted">{CONNECTOR_LABEL[s.connector_type]}</span></span>
                     </span>
                   </td>

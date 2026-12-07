@@ -51,13 +51,13 @@ function SchemaDiagram({ model, choice }: { model: GoldModel; choice: Choice }) 
   const Box = ({ x, cy, w, name, tone }: { x: number; cy: number; w: number; name: string; tone: "fact" | "dim" }) => (
     <g>
       <rect x={x} y={cy - 16} width={w} height={32} rx={6} fill={tone === "fact" ? "rgba(121,92,255,.18)" : "rgba(0,212,255,.10)"} stroke={tone === "fact" ? "#795CFF" : "#22A5C3"} />
-      <text x={x + w / 2} y={cy + 4} textAnchor="middle" fontSize="11" fontFamily="monospace" fill="#F1F5F9">{name.length > 25 ? `${name.slice(0, 24)}…` : name}</text>
+      <text x={x + w / 2} y={cy + 4} textAnchor="middle" fontSize="11" fontFamily="monospace" fill="rgb(var(--orbit-text))">{name.length > 25 ? `${name.slice(0, 24)}…` : name}</text>
     </g>
   );
   return (
     <div className="overflow-x-auto rounded-lg bg-orbit-bg border border-orbit-border p-2">
       <svg viewBox={`0 0 760 ${height}`} className="w-full min-w-[640px]" role="img" aria-label={`${model.schema_type} schema with ${facts.length} facts and ${dims.length} dimensions`}>
-        {links.map((l) => <path key={l.key} d={`M 230 ${l.from} C 340 ${l.from}, 400 ${l.to}, 510 ${l.to}`} fill="none" stroke="#475569" strokeWidth="1.5" />)}
+        {links.map((l) => <path key={l.key} d={`M 230 ${l.from} C 340 ${l.from}, 400 ${l.to}, 510 ${l.to}`} fill="none" stroke="rgb(var(--orbit-subtle))" strokeWidth="1.5" />)}
         {parents.map((p) => <path key={p.key} d={`M 710 ${p.a} C 760 ${p.a}, 760 ${p.b}, 710 ${p.b}`} fill="none" stroke="#22A5C3" strokeWidth="1.5" strokeDasharray="4 3" />)}
         {facts.map((f, i) => <Box key={f.name} x={20} cy={y(i, facts.length)} w={210} name={f.name} tone="fact" />)}
         {dims.map((d, i) => <Box key={d.name} x={510} cy={y(i, dims.length)} w={200} name={d.name} tone="dim" />)}
@@ -71,7 +71,7 @@ function FactCard({ f, choice, setChoice }: { f: GoldFact; choice: Choice; setCh
   const picked = choice.measures[f.name] ?? [];
   return (
     <div className={cn("p-3 rounded-lg border", on ? "border-orbit-purple/50 bg-orbit-purple/5" : "border-orbit-border")}>
-      <Check on={on} onChange={() => setChoice({ ...choice, facts: toggle(choice.facts, f.name) })}><span className="font-mono text-white">{f.name}</span>{f.type === "bridge" && <Badge tone="amber">bridge</Badge>}</Check>
+      <Check on={on} onChange={() => setChoice({ ...choice, facts: toggle(choice.facts, f.name) })}><span className="font-mono text-orbit-text">{f.name}</span>{f.type === "bridge" && <Badge tone="amber">bridge</Badge>}</Check>
       <div className="text-[11px] text-orbit-muted mt-1">{f.grain} · {compact(f.rows)} rows · from <span className="font-mono">{f.source}</span></div>
       {f.measures.length > 0 && <div className="mt-2"><div className="orbit-label mb-0.5">Measures</div>
         {f.measures.map((m) => <Check key={m.column} disabled={!on} on={picked.includes(m.column)} onChange={() => setChoice({ ...choice, measures: { ...choice.measures, [f.name]: toggle(picked, m.column) } })}><span className="font-mono">{m.column}</span><span className="text-orbit-subtle">{m.aggregation}</span></Check>)}</div>}
@@ -87,7 +87,7 @@ function DimensionCard({ d, choice, setChoice }: { d: GoldDimension; choice: Cho
   const names = [d.natural_key, ...d.attributes];
   return (
     <div className={cn("p-3 rounded-lg border", on ? "border-orbit-cyan/40 bg-orbit-cyan/5" : "border-orbit-border")}>
-      <Check on={on} onChange={() => setChoice({ ...choice, dimensions: toggle(choice.dimensions, d.name) })}><span className="font-mono text-white">{d.name}</span><Badge>{d.kind}</Badge></Check>
+      <Check on={on} onChange={() => setChoice({ ...choice, dimensions: toggle(choice.dimensions, d.name) })}><span className="font-mono text-orbit-text">{d.name}</span><Badge>{d.kind}</Badge></Check>
       <div className="text-[11px] text-orbit-muted mt-1">Used by {d.used_by.join(", ") || "another dimension"}</div>
       <label className="block mt-2 text-[11px] text-orbit-muted">Name shown in charts
         <select className="orbit-input !py-1 !text-xs mt-0.5" disabled={!on} value={choice.labels[d.name]} onChange={(e) => setChoice({ ...choice, labels: { ...choice.labels, [d.name]: e.target.value } })}>
@@ -100,7 +100,7 @@ function DimensionCard({ d, choice, setChoice }: { d: GoldDimension; choice: Cho
   );
 }
 
-function ModelBuilder({ model, onDone }: { model: GoldModel; onDone: () => void }) {
+function ModelBuilder({ model, domain, onDone }: { model: GoldModel; domain: string; onDone: () => void }) {
   const { can } = useAuth();
   const notify = useToast();
   const [choice, setChoice] = useState<Choice>(() => initial(model));
@@ -110,7 +110,7 @@ function ModelBuilder({ model, onDone }: { model: GoldModel; onDone: () => void 
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { setChoice(initial(model)); setPreview(null); setDone(null); setErr(null); }, [model]);
   const allowed = can("pipelines.write");
-  const body = { model_id: model.id, selection: choice };
+  const body = { model_id: model.id, selection: choice, domain_id: domain || undefined };
   const call = async (kind: "preview" | "generate") => {
     setBusy(kind);
     setErr(null);
@@ -162,7 +162,7 @@ function ModelBuilder({ model, onDone }: { model: GoldModel; onDone: () => void 
           {preview.issues.filter((i) => i.severity === "error").map((i) => <InlineAlert key={i.message} tone="red">{i.message}</InlineAlert>)}
           {preview.tables.map((t) => (
             <div key={t.name}>
-              <div className="flex flex-wrap items-center gap-2 mb-1"><span className="font-mono text-xs text-white">gold.{t.name}</span>{t.role && <Badge tone={t.role === "fact" ? "purple" : "cyan"}>{t.role}</Badge>}
+              <div className="flex flex-wrap items-center gap-2 mb-1"><span className="font-mono text-xs text-orbit-text">gold.{t.name}</span>{t.role && <Badge tone={t.role === "fact" ? "purple" : "cyan"}>{t.role}</Badge>}
                 {t.primary_key.length > 0 && <span className="text-[11px] text-orbit-muted inline-flex items-center gap-1"><KeyRound className="w-3 h-3" />{t.primary_key.join(" + ")}</span>}</div>
               {t.error ? <InlineAlert tone="red">{t.error}</InlineAlert> : <DataTable columns={t.columns.map((c) => c.name)} rows={t.sample} maxHeight="170px" />}
             </div>
@@ -174,7 +174,9 @@ function ModelBuilder({ model, onDone }: { model: GoldModel; onDone: () => void 
 }
 
 export default function GoldModelsPage() {
-  const { data, error, mutate, isValidating } = useSWR<GoldAnalysis>("/gold-models/analysis", { revalidateOnFocus: false });
+  const [domain, setDomain] = useState("");
+  const { data: domains } = useSWR<{ id: string; name: string }[]>("/domains");
+  const { data, error, mutate, isValidating } = useSWR<GoldAnalysis>(`/gold-models/analysis${domain ? `?domain_id=${domain}` : ""}`, { revalidateOnFocus: false });
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<"models" | "silver" | "relations">("models");
   const model = useMemo(() => data?.models.find((m) => m.id === selected) ?? data?.models[0], [data, selected]);
@@ -185,7 +187,14 @@ export default function GoldModelsPage() {
     <PageContainer>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented value={tab} onChange={setTab} options={[{ value: "models", label: `Proposed models (${data.models.length})` }, { value: "silver", label: `Silver tables (${data.silver_tables.length})` }, { value: "relations", label: `Relationships (${data.relationships.length})` }]} />
-        <Button icon={RefreshCw} loading={isValidating} onClick={() => mutate()}>Analyse again</Button>
+        <div className="flex items-center gap-2">
+          <select className="orbit-input w-56" value={domain} onChange={(e) => { setDomain(e.target.value); setSelected(null); }} aria-label="Data domain"
+            title="Analyse only the Silver tables of one data domain, so tables of other domains are never joined by mistake">
+            <option value="">All domains</option>
+            {domains?.map((d) => <option key={d.id} value={d.id}>Domain: {d.name}</option>)}
+          </select>
+          <Button icon={RefreshCw} loading={isValidating} onClick={() => mutate()}>Analyse again</Button>
+        </div>
       </div>
       {signals > 0 && <InlineAlert><span className="inline-flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5" />{signals} possible data conflict(s) between Silver tables. See Relationships.</span></InlineAlert>}
 
@@ -195,13 +204,13 @@ export default function GoldModelsPage() {
         <div className="grid xl:grid-cols-[280px_1fr] gap-4 items-start">
           <div className="space-y-2">
             {data.models.map((m) => (
-              <button key={m.id} onClick={() => setSelected(m.id)} className={cn("w-full text-left p-3 rounded-lg border transition", m.id === model?.id ? "border-orbit-purple/60 bg-orbit-purple/10" : "border-orbit-border hover:bg-white/[0.03]")}>
-                <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-white truncate">{m.name}</span><Badge tone="cyan">{m.schema_type}</Badge></div>
+              <button key={m.id} onClick={() => setSelected(m.id)} className={cn("w-full text-left p-3 rounded-lg border transition", m.id === model?.id ? "border-orbit-purple/60 bg-orbit-purple/10" : "border-orbit-border hover:bg-orbit-overlay/[0.03]")}>
+                <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-orbit-text truncate">{m.name}</span><Badge tone="cyan">{m.schema_type}</Badge></div>
                 <div className="text-[11px] text-orbit-muted mt-1">{m.summary}</div>
               </button>
             ))}
           </div>
-          {model && <ModelBuilder model={model} onDone={() => mutate()} />}
+          {model && <ModelBuilder model={model} domain={domain} onDone={() => mutate()} />}
         </div>
       ))}
 
@@ -209,7 +218,7 @@ export default function GoldModelsPage() {
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {data.silver_tables.map((t) => (
             <Card key={t.id}>
-              <div className="flex items-center justify-between gap-2"><Link href={`/datasets/${t.id}`} className="font-mono text-sm text-white hover:text-orbit-purpleLight truncate">{t.qualified_name}</Link><Badge tone={ROLE_TONE[t.role]}>{t.role}</Badge></div>
+              <div className="flex items-center justify-between gap-2"><Link href={`/datasets/${t.id}`} className="font-mono text-sm text-orbit-text hover:text-orbit-purpleLight truncate">{t.qualified_name}</Link><Badge tone={ROLE_TONE[t.role]}>{t.role}</Badge></div>
               <p className="text-[11px] text-orbit-muted mt-2">{t.reason}</p>
               <dl className="text-[11px] mt-3 space-y-1">
                 <div className="flex gap-2"><dt className="text-orbit-subtle w-16 shrink-0">Grain</dt><dd className="text-orbit-text">{t.grain}</dd></div>

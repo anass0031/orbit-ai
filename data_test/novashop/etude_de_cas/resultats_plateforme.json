@@ -1,0 +1,1610 @@
+{
+  "domaine_id": "8908f46c48af40f7be005bc0817059fa",
+  "bronze": {
+    "categories": {
+      "id": "e86528e096ae484f8da94e43d09f93b8",
+      "rows": 6
+    },
+    "fournisseurs": {
+      "id": "83bb6cf0de7b4a7aa581e92a5ecee0b0",
+      "rows": 12
+    },
+    "produits": {
+      "id": "4ec44094c1f84bfc92123d9cf052c53c",
+      "rows": 40
+    },
+    "magasins": {
+      "id": "afd2a03cff354a6ea61d9874ed7effbd",
+      "rows": 5
+    },
+    "clients": {
+      "id": "8655f16a9808467595c53fdb6ff325e7",
+      "rows": 612
+    },
+    "commandes": {
+      "id": "ed3a111df0e84aa2b879d397ca06f702",
+      "rows": 4030
+    },
+    "lignes_commande": {
+      "id": "c3d5377ca91449ef8d3aaf79cb080a13",
+      "rows": 6685
+    },
+    "paiements": {
+      "id": "8a4059e25218478d8aeb98f1b778a78e",
+      "rows": 4075
+    }
+  },
+  "imports": {
+    "categories": {
+      "id": "a2a4ef954e434b66b89c0e0ad4eda179",
+      "warnings": [],
+      "pk": [
+        "categorie_id"
+      ],
+      "schema": [
+        {
+          "name": "categorie_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "nom_categorie",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "rayon",
+          "type": "string",
+          "nullable": false
+        }
+      ]
+    },
+    "fournisseurs": {
+      "id": "31ea9357964e4de084bb8dcb3390eae8",
+      "warnings": [],
+      "pk": [
+        "fournisseur_id"
+      ],
+      "schema": [
+        {
+          "name": "fournisseur_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "nom_fournisseur",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "ville",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "pays",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "email_contact",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "delai_livraison_jours",
+          "type": "integer",
+          "nullable": false
+        }
+      ]
+    },
+    "produits": {
+      "id": "de4c12d1741c4aed918b53f197ad3331",
+      "warnings": [],
+      "pk": [
+        "produit_id"
+      ],
+      "schema": [
+        {
+          "name": "produit_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "sku",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "nom_produit",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "categorie_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "fournisseur_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "prix_unitaire",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "cout_achat",
+          "type": "double",
+          "nullable": false
+        },
+        {
+          "name": "date_lancement",
+          "type": "date",
+          "nullable": false
+        },
+        {
+          "name": "actif",
+          "type": "boolean",
+          "nullable": false
+        }
+      ]
+    },
+    "magasins": {
+      "id": "0acae513eb354684b9b2e02fcab1c60c",
+      "warnings": [],
+      "pk": [
+        "magasin_id"
+      ],
+      "schema": [
+        {
+          "name": "magasin_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "nom_magasin",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "ville",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "type_magasin",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "date_ouverture",
+          "type": "date",
+          "nullable": false
+        }
+      ]
+    },
+    "clients": {
+      "id": "89eb1e43689e45c19a244365f18e878d",
+      "warnings": [],
+      "pk": [],
+      "schema": [
+        {
+          "name": "client_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "prenom",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "nom",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "telephone",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "genre",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "date_naissance",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "ville",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "segment",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "date_inscription",
+          "type": "string",
+          "nullable": false
+        }
+      ]
+    },
+    "commandes": {
+      "id": "ff7206fdf0f74b10a1549ca8a57c8e2c",
+      "warnings": [
+        "Column 'magasin_id' is 84% empty.",
+        "Column 'code_promo' is 89% empty."
+      ],
+      "pk": [],
+      "schema": [
+        {
+          "name": "commande_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "client_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "magasin_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "date_commande",
+          "type": "timestamp",
+          "nullable": false
+        },
+        {
+          "name": "canal",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "statut",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "code_promo",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "ville_livraison",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "frais_livraison",
+          "type": "double",
+          "nullable": true
+        }
+      ]
+    },
+    "lignes_commande": {
+      "id": "4bc0789ff49a4455b2a8706234219515",
+      "warnings": [
+        "Column 'remise_pct' is 84% empty."
+      ],
+      "pk": [
+        "ligne_id"
+      ],
+      "schema": [
+        {
+          "name": "ligne_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "commande_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "produit_id",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "quantite",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "prix_unitaire",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "remise_pct",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
+    },
+    "paiements": {
+      "id": "c5778c3248d94de28a1cce1de82cd019",
+      "warnings": [],
+      "pk": [
+        "paiement_id"
+      ],
+      "schema": [
+        {
+          "name": "paiement_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "commande_id",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "date_paiement",
+          "type": "timestamp",
+          "nullable": false
+        },
+        {
+          "name": "moyen",
+          "type": "string",
+          "nullable": false
+        },
+        {
+          "name": "montant",
+          "type": "double",
+          "nullable": true
+        },
+        {
+          "name": "statut_paiement",
+          "type": "string",
+          "nullable": false
+        }
+      ]
+    }
+  },
+  "silver_runs": {
+    "clients": {
+      "pipeline_id": "d8d5b55f05794be9b33a7b5676d228ce",
+      "run_id": "6c6922649ac7409c837818bcd31df736"
+    },
+    "commandes": {
+      "pipeline_id": "2104ae2b987846faa5d3cc2caf4daa7d",
+      "run_id": "eab5677fea9c4f96b79fa1b952b0254c"
+    },
+    "lignes_commande": {
+      "pipeline_id": "1a4ae3a4e9444f30aed3bff72665e6bb",
+      "run_id": "091239aad3af47349b703af5aa66f1d8"
+    }
+  },
+  "silver": {
+    "categories": {
+      "id": "e21b9365e5b044f5ae3670882e414050",
+      "rows": 6
+    },
+    "fournisseurs": {
+      "id": "9139e298df3645059fac74d48e723753",
+      "rows": 12
+    },
+    "produits": {
+      "id": "5e8de014373d46a08d0caa638f3addce",
+      "rows": 40
+    },
+    "magasins": {
+      "id": "627ac99ac3a649d7988a1d4fa89442a2",
+      "rows": 5
+    },
+    "clients": {
+      "id": "a6a6e541970a4160be7045d890eae604",
+      "rows": 600
+    },
+    "commandes": {
+      "id": "09e2145a6cf74198b3bf3df4a7a12f3b",
+      "rows": 4000
+    },
+    "lignes_commande": {
+      "id": "cfab313c51314b2fb2a49c09f2dbb553",
+      "rows": 6655
+    },
+    "paiements": {
+      "id": "097c96d2bfaf4e5893c2a7f1802c1aa4",
+      "rows": 4075
+    }
+  },
+  "qualite": {
+    "clients": [
+      {
+        "regle": "E-mail client valide",
+        "score": 98.67,
+        "echecs": 8,
+        "total": 600
+      },
+      {
+        "regle": "Ville client renseignée",
+        "score": 98.33,
+        "echecs": 10,
+        "total": 600
+      }
+    ],
+    "commandes": [
+      {
+        "regle": "Client de la commande renseigné",
+        "score": 99.62,
+        "echecs": 15,
+        "total": 4000
+      },
+      {
+        "regle": "Frais de livraison positifs",
+        "score": 100.0,
+        "echecs": 0,
+        "total": 4000
+      }
+    ],
+    "produits": [
+      {
+        "regle": "Prix produit renseigné",
+        "score": 100.0,
+        "echecs": 0,
+        "total": 40
+      }
+    ],
+    "lignes_commande": [
+      {
+        "regle": "Remise entre 0 et 50 %",
+        "score": 100.0,
+        "echecs": 0,
+        "total": 6655
+      }
+    ],
+    "paiements": [
+      {
+        "regle": "Montant du paiement renseigné",
+        "score": 100.0,
+        "echecs": 0,
+        "total": 4075
+      }
+    ]
+  },
+  "gold_analyse": {
+    "tables": {
+      "categories": "dimension",
+      "clients": "dimension",
+      "commandes": "fact",
+      "fournisseurs": "dimension",
+      "lignes_commande": "fact",
+      "magasins": "dimension",
+      "paiements": "fact",
+      "produits": "dimension"
+    },
+    "relations": [
+      {
+        "join": "commandes.client_id = clients.client_id",
+        "orphelins": 10
+      },
+      {
+        "join": "commandes.magasin_id = magasins.magasin_id",
+        "orphelins": 0
+      },
+      {
+        "join": "lignes_commande.commande_id = commandes.commande_id",
+        "orphelins": 0
+      },
+      {
+        "join": "lignes_commande.produit_id = produits.produit_id",
+        "orphelins": 0
+      },
+      {
+        "join": "paiements.commande_id = commandes.commande_id",
+        "orphelins": 0
+      },
+      {
+        "join": "produits.categorie_id = categories.categorie_id",
+        "orphelins": 1
+      },
+      {
+        "join": "produits.fournisseur_id = fournisseurs.fournisseur_id",
+        "orphelins": 0
+      }
+    ],
+    "modeles": [
+      {
+        "id": "dfbabd7b_star",
+        "type": "star",
+        "faits": [
+          "fact_commandes",
+          "fact_lignes_commande",
+          "fact_paiements"
+        ],
+        "dimensions": [
+          "dim_canal",
+          "dim_clients",
+          "dim_magasins",
+          "dim_moyen",
+          "dim_produits",
+          "dim_statut",
+          "dim_statut_commande",
+          "dim_statut_paiement",
+          "dim_time",
+          "dim_ville_livraison"
+        ]
+      },
+      {
+        "id": "dfbabd7b_snowflake",
+        "type": "snowflake",
+        "faits": [
+          "fact_commandes",
+          "fact_lignes_commande",
+          "fact_paiements"
+        ],
+        "dimensions": [
+          "dim_canal",
+          "dim_categories",
+          "dim_clients",
+          "dim_fournisseurs",
+          "dim_magasins",
+          "dim_moyen",
+          "dim_produits",
+          "dim_statut",
+          "dim_statut_commande",
+          "dim_statut_paiement",
+          "dim_time",
+          "dim_ville_livraison"
+        ]
+      }
+    ]
+  },
+  "gold_run": {
+    "pipeline_id": "27a9d955765742adabef31d0f0413743",
+    "run_id": "a57eacf9f1794b309c05dd7ce7514c20",
+    "artefacts": [
+      "16 table(s) published to the warehouse, totals match Gold"
+    ]
+  },
+  "gold": {
+    "dim_canal": {
+      "id": "a0e7a5c7300447018629c719fa377535",
+      "rows": 4,
+      "role": "dimension"
+    },
+    "dim_clients": {
+      "id": "e0782d8bd01c4d948aa83235c2b963a9",
+      "rows": 601,
+      "role": "dimension"
+    },
+    "dim_magasins": {
+      "id": "c54c6256d84d4860b0062e9aa26fcb53",
+      "rows": 6,
+      "role": "dimension"
+    },
+    "dim_moyen": {
+      "id": "3b9f478524194df48a76dc439e16b13c",
+      "rows": 5,
+      "role": "dimension"
+    },
+    "dim_produits": {
+      "id": "f1f2e83e60354ff6836ed086bf0949f9",
+      "rows": 41,
+      "role": "dimension"
+    },
+    "dim_statut": {
+      "id": "024876afa1444e4e9d0129620bcfda51",
+      "rows": 5,
+      "role": "dimension"
+    },
+    "dim_statut_commande": {
+      "id": "9e07591dba9448c8844f2acd078f8155",
+      "rows": 5,
+      "role": "dimension"
+    },
+    "dim_statut_paiement": {
+      "id": "19199527ddfe48559f7899a6006040b5",
+      "rows": 5,
+      "role": "dimension"
+    },
+    "dim_ville_livraison": {
+      "id": "c84dfe96053149dc8e13bca0084e286f",
+      "rows": 11,
+      "role": "dimension"
+    },
+    "fact_commandes": {
+      "id": "8652d7571807485581c335ec443f243c",
+      "rows": 4000,
+      "role": "fact"
+    },
+    "fact_lignes_commande": {
+      "id": "79cceba8f47f466b850499e9899c48dd",
+      "rows": 6655,
+      "role": "fact"
+    },
+    "fact_paiements": {
+      "id": "3b7d62b3c5f64d99bbea60ef08c0e38a",
+      "rows": 4075,
+      "role": "fact"
+    },
+    "mart_commandes_kpis": {
+      "id": "4fdef28ed86f436d8942858d1d8ee098",
+      "rows": 375,
+      "role": "mart"
+    },
+    "mart_lignes_commande_kpis": {
+      "id": "8f909f1c9dd64e2ca7b25de4fbf2e63c",
+      "rows": 374,
+      "role": "mart"
+    },
+    "mart_paiements_kpis": {
+      "id": "6053576fed094ddf9928714f89423397",
+      "rows": 385,
+      "role": "mart"
+    }
+  },
+  "domaines_plan": {
+    "existing": [
+      {
+        "dataset_id": "e6c3a837be034c72a9d7768ac3c0f3b4",
+        "qualified_name": "gold.dim_time",
+        "domain": "NovaShop"
+      }
+    ],
+    "new": [],
+    "applied": false
+  },
+  "sql_mois": {
+    "saved_id": "defa092408ff4b5a983dabf062bd765f",
+    "rows": [
+      [
+        "2025-01",
+        113,
+        168647.85
+      ],
+      [
+        "2025-02",
+        115,
+        148763.9
+      ],
+      [
+        "2025-03",
+        134,
+        160638.7
+      ],
+      [
+        "2025-04",
+        136,
+        156661.75
+      ],
+      [
+        "2025-05",
+        148,
+        190505.45
+      ],
+      [
+        "2025-06",
+        167,
+        235463.25
+      ],
+      [
+        "2025-07",
+        157,
+        177491.6
+      ],
+      [
+        "2025-08",
+        172,
+        229712.7
+      ],
+      [
+        "2025-09",
+        155,
+        242876.45
+      ],
+      [
+        "2025-10",
+        187,
+        272000.7
+      ],
+      [
+        "2025-11",
+        300,
+        358238.4
+      ],
+      [
+        "2025-12",
+        255,
+        337673.6
+      ],
+      [
+        "2026-01",
+        168,
+        197404.05
+      ],
+      [
+        "2026-02",
+        155,
+        206887.65
+      ],
+      [
+        "2026-03",
+        196,
+        274178.65
+      ],
+      [
+        "2026-04",
+        183,
+        204842.4
+      ],
+      [
+        "2026-05",
+        200,
+        265002.95
+      ],
+      [
+        "2026-06",
+        184,
+        236223.95
+      ]
+    ],
+    "duration_ms": 10
+  },
+  "explore": {
+    "categorie": {
+      "sql": "SELECT COALESCE(d2.\"nom_categorie\", 'Unknown') AS \"Produit nom categorie\", round(sum(t.\"montant_net\"), 2) AS \"Sum of montant net\"\nFROM gold.\"fact_lignes_commande\" AS t\nLEFT JOIN gold.\"dim_produits\" AS d2 ON t.\"produit_key\" = d2.\"produit_key\"\nLEFT JOIN gold.\"dim_statut_commande\" AS d3 ON t.\"statut_commande_key\" = d3.\"statut_commande_key\"\nWHERE COALESCE(d3.\"statut_commande\", 'Unknown') IN ('livree')\nGROUP BY 1\nORDER BY 2 DESC NULLS LAST, 1 ASC NULLS LAST\nLIMIT 1000",
+      "dimensions": [
+        "Produit nom categorie"
+      ],
+      "measures": [
+        "Sum of montant net"
+      ],
+      "rows": [
+        [
+          "Électronique",
+          1653367.9
+        ],
+        [
+          "Informatique",
+          856950.6
+        ],
+        [
+          "Mode",
+          681046.25
+        ],
+        [
+          "Maison",
+          642897.15
+        ],
+        [
+          "Épicerie fine",
+          100372.65
+        ],
+        [
+          "Beauté",
+          98935.9
+        ],
+        [
+          "Unknown",
+          29643.55
+        ]
+      ]
+    },
+    "ville": {
+      "sql": "SELECT COALESCE(d0.\"ville\", 'Unknown') AS \"Client ville\", round(sum(t.\"montant_net\"), 2) AS \"Sum of montant net\"\nFROM gold.\"fact_lignes_commande\" AS t\nLEFT JOIN gold.\"dim_clients\" AS d0 ON t.\"client_key\" = d0.\"client_key\"\nLEFT JOIN gold.\"dim_statut_commande\" AS d3 ON t.\"statut_commande_key\" = d3.\"statut_commande_key\"\nWHERE COALESCE(d3.\"statut_commande\", 'Unknown') IN ('livree')\nGROUP BY 1\nORDER BY 2 DESC NULLS LAST, 1 ASC NULLS LAST\nLIMIT 5",
+      "dimensions": [
+        "Client ville"
+      ],
+      "measures": [
+        "Sum of montant net"
+      ],
+      "rows": [
+        [
+          "Casablanca",
+          1096019.7
+        ],
+        [
+          "Rabat",
+          553546.9
+        ],
+        [
+          "Marrakech",
+          523806.0
+        ],
+        [
+          "Tanger",
+          460418.6
+        ],
+        [
+          "Fès",
+          294626.6
+        ]
+      ]
+    },
+    "mois_canal": {
+      "sql": "SELECT strftime(CAST(d5.\"date\" AS DATE), '%Y-%m') AS \"Date commande date (month)\", COALESCE(d2.\"canal\", 'Unknown') AS \"Canal\", count(*) AS \"Rows\"\nFROM gold.\"fact_commandes\" AS t\nLEFT JOIN gold.\"dim_canal\" AS d2 ON t.\"canal_key\" = d2.\"canal_key\"\nLEFT JOIN gold.\"dim_time\" AS d5 ON t.\"date_commande_key\" = d5.\"date_key\"\nGROUP BY 1, 2\nORDER BY 1 ASC NULLS LAST, 2 ASC NULLS LAST\nLIMIT 1000",
+      "dimensions": [
+        "Date commande date (month)",
+        "Canal"
+      ],
+      "measures": [
+        "Rows"
+      ],
+      "rows": [
+        [
+          "2025-01",
+          "magasin",
+          29
+        ],
+        [
+          "2025-01",
+          "mobile",
+          58
+        ],
+        [
+          "2025-01",
+          "web",
+          69
+        ],
+        [
+          "2025-02",
+          "magasin",
+          21
+        ],
+        [
+          "2025-02",
+          "mobile",
+          54
+        ],
+        [
+          "2025-02",
+          "web",
+          83
+        ],
+        [
+          "2025-03",
+          "magasin",
+          23
+        ],
+        [
+          "2025-03",
+          "mobile",
+          62
+        ],
+        [
+          "2025-03",
+          "web",
+          83
+        ],
+        [
+          "2025-04",
+          "magasin",
+          27
+        ],
+        [
+          "2025-04",
+          "mobile",
+          68
+        ],
+        [
+          "2025-04",
+          "web",
+          89
+        ],
+        [
+          "2025-05",
+          "magasin",
+          24
+        ],
+        [
+          "2025-05",
+          "mobile",
+          60
+        ],
+        [
+          "2025-05",
+          "web",
+          103
+        ],
+        [
+          "2025-06",
+          "magasin",
+          33
+        ],
+        [
+          "2025-06",
+          "mobile",
+          79
+        ],
+        [
+          "2025-06",
+          "web",
+          101
+        ],
+        [
+          "2025-07",
+          "magasin",
+          34
+        ],
+        [
+          "2025-07",
+          "mobile",
+          68
+        ],
+        [
+          "2025-07",
+          "web",
+          98
+        ],
+        [
+          "2025-08",
+          "magasin",
+          37
+        ],
+        [
+          "2025-08",
+          "mobile",
+          66
+        ],
+        [
+          "2025-08",
+          "web",
+          106
+        ],
+        [
+          "2025-09",
+          "magasin",
+          32
+        ],
+        [
+          "2025-09",
+          "mobile",
+          73
+        ],
+        [
+          "2025-09",
+          "web",
+          99
+        ],
+        [
+          "2025-10",
+          "magasin",
+          36
+        ],
+        [
+          "2025-10",
+          "mobile",
+          79
+        ],
+        [
+          "2025-10",
+          "web",
+          116
+        ],
+        [
+          "2025-11",
+          "magasin",
+          64
+        ],
+        [
+          "2025-11",
+          "mobile",
+          145
+        ],
+        [
+          "2025-11",
+          "web",
+          181
+        ],
+        [
+          "2025-12",
+          "magasin",
+          51
+        ],
+        [
+          "2025-12",
+          "mobile",
+          103
+        ],
+        [
+          "2025-12",
+          "web",
+          162
+        ],
+        [
+          "2026-01",
+          "magasin",
+          30
+        ],
+        [
+          "2026-01",
+          "mobile",
+          85
+        ],
+        [
+          "2026-01",
+          "web",
+          106
+        ],
+        [
+          "2026-02",
+          "magasin",
+          29
+        ],
+        [
+          "2026-02",
+          "mobile",
+          68
+        ],
+        [
+          "2026-02",
+          "web",
+          100
+        ],
+        [
+          "2026-03",
+          "magasin",
+          33
+        ],
+        [
+          "2026-03",
+          "mobile",
+          86
+        ],
+        [
+          "2026-03",
+          "web",
+          121
+        ],
+        [
+          "2026-04",
+          "magasin",
+          34
+        ],
+        [
+          "2026-04",
+          "mobile",
+          82
+        ],
+        [
+          "2026-04",
+          "web",
+          120
+        ],
+        [
+          "2026-05",
+          "magasin",
+          35
+        ],
+        [
+          "2026-05",
+          "mobile",
+          97
+        ],
+        [
+          "2026-05",
+          "web",
+          129
+        ],
+        [
+          "2026-06",
+          "magasin",
+          48
+        ],
+        [
+          "2026-06",
+          "mobile",
+          72
+        ],
+        [
+          "2026-06",
+          "web",
+          109
+        ]
+      ]
+    },
+    "total": {
+      "sql": "SELECT round(sum(t.\"montant_net\"), 2) AS \"Sum of montant net\", count(DISTINCT t.\"commande_id\") AS \"Distinct commande id\"\nFROM gold.\"fact_lignes_commande\" AS t\nLEFT JOIN gold.\"dim_statut_commande\" AS d3 ON t.\"statut_commande_key\" = d3.\"statut_commande_key\"\nWHERE COALESCE(d3.\"statut_commande\", 'Unknown') IN ('livree')\nLIMIT 1000",
+      "dimensions": [],
+      "measures": [
+        "Sum of montant net",
+        "Distinct commande id"
+      ],
+      "rows": [
+        [
+          4063214.0,
+          3125
+        ]
+      ]
+    }
+  },
+  "dashboard_id": "84d74dacc96749ab9030f00e03f7b768",
+  "ml_automl": {
+    "group": "AutoML a64115",
+    "metric": "r2",
+    "leader_id": null,
+    "experiments": [
+      {
+        "id": "66741c1110d74932b993ef93ce225e32",
+        "name": "AutoML a64115 · Ridge (linear) regression",
+        "task": "regression",
+        "model_type": "ridge_regression",
+        "model_label": "Ridge (linear) regression",
+        "dataset_id": "79cceba8f47f466b850499e9899c48dd",
+        "dataset": "gold.fact_lignes_commande",
+        "dataset_version": 1,
+        "target": "montant_net",
+        "features": [
+          "quantite",
+          "prix_unitaire",
+          "remise_pct"
+        ],
+        "split": {
+          "strategy": "random",
+          "test_size": 0.2,
+          "random_state": 42
+        },
+        "params": {
+          "alpha": 1.0
+        },
+        "status": "queued",
+        "metrics": {},
+        "feature_importance": [],
+        "artifact_location": null,
+        "queued_at": "2026-12-07T21:20:31.617538+00:00",
+        "started_at": null,
+        "finished_at": null,
+        "duration_ms": null,
+        "error_message": null,
+        "attempt": 1,
+        "triggered_by_id": "3fc5fde1065b497b815f8753b437d7af",
+        "registered": []
+      },
+      {
+        "id": "3ebaee2aafed4b85972448cf9355a0c3",
+        "name": "AutoML a64115 · Random forest",
+        "task": "regression",
+        "model_type": "random_forest_regressor",
+        "model_label": "Random forest",
+        "dataset_id": "79cceba8f47f466b850499e9899c48dd",
+        "dataset": "gold.fact_lignes_commande",
+        "dataset_version": 1,
+        "target": "montant_net",
+        "features": [
+          "quantite",
+          "prix_unitaire",
+          "remise_pct"
+        ],
+        "split": {
+          "strategy": "random",
+          "test_size": 0.2,
+          "random_state": 42
+        },
+        "params": {
+          "max_depth": null,
+          "n_estimators": 200,
+          "min_samples_leaf": 1
+        },
+        "status": "queued",
+        "metrics": {},
+        "feature_importance": [],
+        "artifact_location": null,
+        "queued_at": "2026-12-07T21:20:31.630579+00:00",
+        "started_at": null,
+        "finished_at": null,
+        "duration_ms": null,
+        "error_message": null,
+        "attempt": 1,
+        "triggered_by_id": "3fc5fde1065b497b815f8753b437d7af",
+        "registered": []
+      },
+      {
+        "id": "5cf8f9dda0ff48a7b838c7749257ce6b",
+        "name": "AutoML a64115 · Gradient boosting",
+        "task": "regression",
+        "model_type": "gradient_boosting_regressor",
+        "model_label": "Gradient boosting",
+        "dataset_id": "79cceba8f47f466b850499e9899c48dd",
+        "dataset": "gold.fact_lignes_commande",
+        "dataset_version": 1,
+        "target": "montant_net",
+        "features": [
+          "quantite",
+          "prix_unitaire",
+          "remise_pct"
+        ],
+        "split": {
+          "strategy": "random",
+          "test_size": 0.2,
+          "random_state": 42
+        },
+        "params": {
+          "max_depth": 3,
+          "n_estimators": 150,
+          "learning_rate": 0.1
+        },
+        "status": "queued",
+        "metrics": {},
+        "feature_importance": [],
+        "artifact_location": null,
+        "queued_at": "2026-12-07T21:20:31.638250+00:00",
+        "started_at": null,
+        "finished_at": null,
+        "duration_ms": null,
+        "error_message": null,
+        "attempt": 1,
+        "triggered_by_id": "3fc5fde1065b497b815f8753b437d7af",
+        "registered": []
+      }
+    ]
+  },
+  "ia": {
+    "conversation_id": "d4a47616fc3e4aa0bb751661a533f8be",
+    "message": {
+      "id": "c79cb28800ef46f19aeb09cc5d999a78",
+      "role": "assistant",
+      "content": "Le chiffre d'affaires net des commandes livrées est le plus élevé dans la catégorie 'Électronique' avec un montant de 2 043 440,00 €. La catégorie 'Informatique' suit avec 1 037 991,45 €. Les catégories 'Mode', 'Maison', 'Épicerie fine', 'Beauté' et 'Autres' (catégorie null) représentent respectivement 881 178,30 €, 802 415,90 €, 129 074,50 €, 121 119,60 € et 37 577,80 €.",
+      "payload": {
+        "ai_generated": true,
+        "model": "qwen3:8b",
+        "considered": [
+          "gold.fact_lignes_commande",
+          "gold.fact_commandes",
+          "gold.mart_commandes_kpis",
+          "silver.commandes",
+          "silver.lignes_commande",
+          "gold.dim_produits",
+          "gold.dim_clients",
+          "gold.dim_magasins",
+          "gold.dim_statut_commande",
+          "gold.dim_time",
+          "gold.dim_canal",
+          "gold.dim_statut",
+          "gold.dim_ville_livraison"
+        ],
+        "warnings": [],
+        "sql_attempts": [
+          {
+            "sql": "SELECT dim_produits.nom_categorie, SUM(fact_lignes_commande.montant_net) AS ca_net\nFROM gold.fact_lignes_commande\nJOIN gold.dim_produits ON fact_lignes_commande.produit_key = dim_produits.produit_key\nGROUP BY dim_produits.nom_categorie\nORDER BY ca_net DESC",
+            "error": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "nom_categorie",
+            "type": "string",
+            "db_type": "string"
+          },
+          {
+            "name": "ca_net",
+            "type": "double",
+            "db_type": "double"
+          }
+        ],
+        "rows": [
+          [
+            "Électronique",
+            2043439.8000000017
+          ],
+          [
+            "Informatique",
+            1037991.45
+          ],
+          [
+            "Mode",
+            881178.2999999993
+          ],
+          [
+            "Maison",
+            802415.8999999993
+          ],
+          [
+            "Épicerie fine",
+            129074.50000000017
+          ],
+          [
+            "Beauté",
+            121119.60000000012
+          ],
+          [
+            null,
+            37577.799999999996
+          ]
+        ],
+        "row_count": 7,
+        "truncated": false,
+        "glossary": [
+          "CA net"
+        ],
+        "interpretation": "The question asks for the net revenue from delivered orders, grouped by product category. This is calculated using the 'montant_net' column from the 'gold.fact_lignes_commande' dataset, which represents the net amount per line item. We will join this with the 'gold.dim_produits' dataset to get the product category.",
+        "plan": [
+          "Join 'gold.fact_lignes_commande' with 'gold.dim_produits' on 'produit_key' to get product categories.",
+          "Aggregate the 'montant_net' by product category to calculate the net revenue per category."
+        ],
+        "sql": "SELECT dim_produits.nom_categorie, SUM(fact_lignes_commande.montant_net) AS ca_net\nFROM gold.fact_lignes_commande\nJOIN gold.dim_produits ON fact_lignes_commande.produit_key = dim_produits.produit_key\nGROUP BY dim_produits.nom_categorie\nORDER BY ca_net DESC",
+        "query_id": "94d684f6c4634c649579d5c14f97157c",
+        "chart": {
+          "type": "bar",
+          "x": "nom_categorie",
+          "y": [
+            "ca_net"
+          ]
+        },
+        "datasets": [
+          {
+            "qualified_name": "gold.dim_produits",
+            "id": "f1f2e83e60354ff6836ed086bf0949f9",
+            "version": 1,
+            "last_updated_at": "2026-12-07 21:18:27.739802+00:00",
+            "quality_score": null,
+            "stale": false
+          },
+          {
+            "qualified_name": "gold.fact_lignes_commande",
+            "id": "79cceba8f47f466b850499e9899c48dd",
+            "version": 1,
+            "last_updated_at": "2026-12-07 21:18:27.973885+00:00",
+            "quality_score": null,
+            "stale": false
+          }
+        ],
+        "comparisons": [],
+        "follow_ups": [
+          "Quelle est la part du chiffre d'affaires net de la catégorie 'Électronique' par rapport au total ?",
+          "Quelle est la moyenne du chiffre d'affaires net par catégorie de produit ?",
+          "Quelle est la différence entre le chiffre d'affaires net de la catégorie 'Électronique' et celui de la catégorie 'Informatique' ?"
+        ],
+        "premise_check": "Oui: le chiffre d'affaires net des commandes livrées par catégorie de produit est calculé correctement.",
+        "kind": "answer",
+        "findings": [
+          "La catégorie 'Électronique' génère le plus grand chiffre d'affaires net avec 2 043 440,00 €",
+          "La catégorie 'Informatique' génère 1 037 991,45 €",
+          "La catégorie 'Mode' génère 881 178,30 €"
+        ],
+        "caveats": [
+          "La catégorie 'Autres' (catégorie null) a un chiffre d'affaires net faible, ce qui pourrait indiquer des produits non classés ou des erreurs de saisie",
+          "20 number(s) in this explanation could not be traced to the query result: 043, 440, 037, 991, 45, 881. Check them against the table."
+        ],
+        "grounding": {
+          "checked": 28,
+          "verified": 8,
+          "unverified": [
+            "043",
+            "440",
+            "037",
+            "991",
+            "45",
+            "881",
+            "178",
+            "30",
+            "802",
+            "415",
+            "90",
+            "129",
+            "074",
+            "50",
+            "121",
+            "119",
+            "60",
+            "37",
+            "577",
+            "80"
+          ],
+          "status": "partial",
+          "direction_conflicts": []
+        },
+        "calls": [
+          {
+            "step": "plan",
+            "model": "qwen3:8b",
+            "ms": 78111,
+            "prompt_tokens": 3334,
+            "output_tokens": 290
+          },
+          {
+            "step": "explain",
+            "model": "qwen3:8b",
+            "ms": 85207,
+            "prompt_tokens": 758,
+            "output_tokens": 424
+          }
+        ]
+      },
+      "created_at": "2026-12-07T21:23:25.815173+00:00",
+      "feedback": null
+    }
+  },
+  "ia_2": {
+    "conversation_id": "d4a47616fc3e4aa0bb751661a533f8be",
+    "message": {
+      "id": "75a4bc759a5a4a14af1fb2c1840932d4",
+      "role": "assistant",
+      "content": "The result shows the net revenue (ca_net) for each product category, with the highest revenue in 'Électronique' at 1,653,367.90 MAD. The second highest is 'Informatique' at 856,950.60 MAD. The 'Mode' category contributes 681,046.25 MAD, followed by 'Maison' at 642,897.15 MAD. The smallest contributions are from 'Épicerie fine' (100,372.65 MAD), 'Beauté' (98,935.90 MAD), and a category with null name (29,643.55 MAD).",
+      "payload": {
+        "ai_generated": true,
+        "model": "qwen3:8b",
+        "considered": [
+          "gold.fact_lignes_commande",
+          "silver.lignes_commande",
+          "gold.dim_statut_commande",
+          "gold.mart_lignes_commande_kpis",
+          "gold.dim_statut",
+          "gold.dim_statut_paiement",
+          "gold.dim_clients",
+          "gold.dim_magasins",
+          "gold.dim_produits",
+          "gold.dim_time"
+        ],
+        "warnings": [],
+        "sql_attempts": [
+          {
+            "sql": "SELECT dim_produits.nom_categorie, SUM(fact_lignes_commande.montant_net) AS ca_net\nFROM gold.fact_lignes_commande\nJOIN gold.dim_produits ON fact_lignes_commande.produit_key = dim_produits.produit_key\nWHERE fact_lignes_commande.statut_commande_key = (SELECT statut_commande_key FROM gold.dim_statut_commande WHERE statut_commande = 'livree')\nGROUP BY dim_produits.nom_categorie\nORDER BY ca_net DESC",
+            "error": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "nom_categorie",
+            "type": "string",
+            "db_type": "string"
+          },
+          {
+            "name": "ca_net",
+            "type": "double",
+            "db_type": "double"
+          }
+        ],
+        "rows": [
+          [
+            "Électronique",
+            1653367.9000000013
+          ],
+          [
+            "Informatique",
+            856950.6000000001
+          ],
+          [
+            "Mode",
+            681046.2499999995
+          ],
+          [
+            "Maison",
+            642897.1499999999
+          ],
+          [
+            "Épicerie fine",
+            100372.65000000002
+          ],
+          [
+            "Beauté",
+            98935.90000000005
+          ],
+          [
+            null,
+            29643.55
+          ]
+        ],
+        "row_count": 7,
+        "truncated": false,
+        "interpretation": "Calcul du chiffre d'affaires net des commandes livrées par catégorie de produit, en dirhams (MAD).",
+        "plan": [
+          "Filter for 'livree' status",
+          "Group by product category",
+          "Sum the net amount"
+        ],
+        "sql": "SELECT dim_produits.nom_categorie, SUM(fact_lignes_commande.montant_net) AS ca_net\nFROM gold.fact_lignes_commande\nJOIN gold.dim_produits ON fact_lignes_commande.produit_key = dim_produits.produit_key\nWHERE fact_lignes_commande.statut_commande_key = (SELECT statut_commande_key FROM gold.dim_statut_commande WHERE statut_commande = 'livree')\nGROUP BY dim_produits.nom_categorie\nORDER BY ca_net DESC",
+        "query_id": "22ccb6ad096f405c9cc47384ac476993",
+        "chart": {
+          "type": "bar",
+          "x": "nom_categorie",
+          "y": [
+            "ca_net"
+          ]
+        },
+        "datasets": [
+          {
+            "qualified_name": "gold.dim_produits",
+            "id": "f1f2e83e60354ff6836ed086bf0949f9",
+            "version": 1,
+            "last_updated_at": "2026-12-07 21:18:27.739802+00:00",
+            "quality_score": null,
+            "stale": false
+          },
+          {
+            "qualified_name": "gold.dim_statut_commande",
+            "id": "9e07591dba9448c8844f2acd078f8155",
+            "version": 1,
+            "last_updated_at": "2026-12-07 21:18:27.794694+00:00",
+            "quality_score": null,
+            "stale": false
+          },
+          {
+            "qualified_name": "gold.fact_lignes_commande",
+            "id": "79cceba8f47f466b850499e9899c48dd",
+            "version": 1,
+            "last_updated_at": "2026-12-07 21:18:27.973885+00:00",
+            "quality_score": null,
+            "stale": false
+          }
+        ],
+        "comparisons": [],
+        "follow_ups": [
+          "Which category contributed the most revenue in the previous period?",
+          "What is the total net revenue across all categories?",
+          "Are there any categories with missing or incorrect data?"
+        ],
+        "premise_check": "Yes: the result confirms the question's premise by filtering only the lines where statut_commande is 'livree' and calculating the net revenue in MAD.",
+        "kind": "answer",
+        "findings": [
+          "Électronique generated the highest net revenue at 1,653,367.90 MAD",
+          "Informatique contributed 856,950.60 MAD, which is 48.1% of Électronique's revenue",
+          "The category with null name had the lowest revenue at 29,643.55 MAD"
+        ],
+        "caveats": [
+          "The category with null name may indicate missing or incorrect data in the dataset"
+        ],
+        "grounding": {
+          "checked": 11,
+          "verified": 11,
+          "unverified": [],
+          "status": "verified",
+          "direction_conflicts": []
+        },
+        "calls": [
+          {
+            "step": "plan",
+            "model": "qwen3:8b",
+            "ms": 57358,
+            "prompt_tokens": 2940,
+            "output_tokens": 253
+          },
+          {
+            "step": "explain",
+            "model": "qwen3:8b",
+            "ms": 81655,
+            "prompt_tokens": 803,
+            "output_tokens": 375
+          }
+        ]
+      },
+      "created_at": "2026-12-07T21:26:04.883723+00:00",
+      "feedback": null
+    }
+  },
+  "ml": [
+    {
+      "modele": "Gradient boosting",
+      "r2": 0.9985,
+      "mae": 20.46,
+      "rmse": 53.8427,
+      "baseline_mae": 757.9234,
+      "baseline_rmse": 1376.4962
+    },
+    {
+      "modele": "Random forest",
+      "r2": 0.9958,
+      "mae": 22.2741,
+      "rmse": 89.1685,
+      "baseline_mae": 757.9234,
+      "baseline_rmse": 1376.4962
+    },
+    {
+      "modele": "Ridge (linear) regression",
+      "r2": 0.7535,
+      "mae": 297.5582,
+      "rmse": 682.9856,
+      "baseline_mae": 757.9234,
+      "baseline_rmse": 1376.4962
+    }
+  ]
+}

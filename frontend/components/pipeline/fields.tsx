@@ -24,7 +24,7 @@ export function MultiColumns({ value, columns, onChange, disabled }: { value: st
   return (
     <div className="max-h-40 overflow-y-auto rounded-lg bg-orbit-bg border border-orbit-border p-2 space-y-1">
       {columns.map((c) => (
-        <label key={c.name} className="flex items-center gap-2 text-[11px] font-mono text-white">
+        <label key={c.name} className="flex items-center gap-2 text-[11px] font-mono text-orbit-text">
           <input type="checkbox" disabled={disabled} checked={value.includes(c.name)} onChange={(e) => onChange(e.target.checked ? [...value, c.name] : value.filter((x) => x !== c.name))} />
           {c.name} <span className="text-orbit-subtle">{c.type}</span>
         </label>
@@ -56,7 +56,7 @@ export function ListEditor<T>({ items, onChange, empty, render, disabled, addLab
 }
 
 export function Check({ label, value, onChange, disabled }: { label: React.ReactNode; value: boolean; onChange: (v: boolean) => void; disabled: boolean }) {
-  return <label className="flex items-center gap-2 text-xs text-white"><input type="checkbox" disabled={disabled} checked={value} onChange={(e) => onChange(e.target.checked)} />{label}</label>;
+  return <label className="flex items-center gap-2 text-xs text-orbit-text"><input type="checkbox" disabled={disabled} checked={value} onChange={(e) => onChange(e.target.checked)} />{label}</label>;
 }
 
 export const small = "orbit-input !py-1 !text-[11px]";

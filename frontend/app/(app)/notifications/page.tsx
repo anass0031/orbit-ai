@@ -31,19 +31,19 @@ export default function NotificationsPage() {
       </div>
       <Card padded={false}>
         {error ? <ErrorState error={error} className="m-4" /> : !data ? <LoadingState /> : data.items.length === 0 ? (
-          <EmptyState icon={Bell} title="No notifications" description="Pipeline failures, retries, warnings and SLA alerts appear here." />
+          <EmptyState icon={Bell} title="No notifications" description="Pipeline failures, retries, warnings, SLA alerts and AI summaries appear here." />
         ) : (
           <div className="divide-y divide-orbit-border">
             {data.items.map((n) => (
               <div key={n.id} className={cn("px-4 py-3 flex items-start gap-3", !n.read && "bg-orbit-purple/5")}>
                 <span className={cn("w-2 h-2 rounded-full mt-1.5 shrink-0", n.read ? "bg-transparent" : "bg-orbit-purple")} />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2"><Badge tone={TONE[n.level]} className="text-[10px]">{n.level}</Badge><span className="text-sm font-semibold text-white truncate">{n.title}</span></div>
+                  <div className="flex items-center gap-2"><Badge tone={TONE[n.level]} className="text-[10px]">{n.level}</Badge><span className="text-sm font-semibold text-orbit-text truncate">{n.title}</span></div>
                   {n.message && <p className="text-xs text-orbit-text mt-1 whitespace-pre-wrap">{n.message}</p>}
                   <div className="text-[11px] text-orbit-subtle mt-1" title={dateTime(n.created_at)}>{ago(n.created_at)}
                     {n.link && <> · <Link href={n.link} onClick={() => read(n.id)} className="text-orbit-purpleLight hover:underline">open</Link></>}</div>
                 </div>
-                {!n.read && <button onClick={() => read(n.id)} className="text-[11px] text-orbit-muted hover:text-white">Mark read</button>}
+                {!n.read && <button onClick={() => read(n.id)} className="text-[11px] text-orbit-muted hover:text-orbit-text">Mark read</button>}
               </div>
             ))}
           </div>

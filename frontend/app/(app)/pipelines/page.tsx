@@ -55,7 +55,7 @@ export default function PipelinesPage() {
       <Card padded={false}>
         <div className="p-4 border-b border-orbit-border flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Pipelines</h2>
+            <h2 className="text-sm font-semibold text-orbit-text">Pipelines</h2>
             <p className="text-xs text-orbit-muted">Visual graphs executed by DuckDB. Each run uses an immutable published version and writes new Silver / Gold versions.</p>
           </div>
           {can("pipelines.write") && <Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>New pipeline</Button>}
@@ -72,7 +72,7 @@ export default function PipelinesPage() {
                   <td>
                     <span className="flex items-center gap-3">
                       <span className="w-8 h-8 rounded-lg bg-orbit-purple/15 text-orbit-purple flex items-center justify-center"><GitBranch className="w-4 h-4" /></span>
-                      <span><span className="text-white font-semibold block">{p.name}</span><span className="text-[11px] text-orbit-muted">{p.description || "—"}</span></span>
+                      <span><span className="text-orbit-text font-semibold block">{p.name}</span><span className="text-[11px] text-orbit-muted">{p.description || "—"}</span></span>
                     </span>
                   </td>
                   <td><StatusPill status={p.status} /></td>

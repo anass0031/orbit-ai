@@ -57,10 +57,9 @@ def test_catalogue_lists_every_tool(client, engineer):
     types = {t["type"]: t["category"] for t in client.get("/api/v1/pipelines/node-types", headers=engineer).json()}
     expected = {"incremental_input", "source_input", "file_drop_input", "date_dimension", "subpipeline", "clean", "fill_missing",
                 "derived_column", "split_column", "merge_columns", "lookup", "sort_limit", "pivot", "unpivot", "window", "scd2",
-                "python", "schema_check", "data_compare", "anomaly_detection", "branch",
-                "export_file", "database_output", "rest_output", "kafka_output", "email_report"}
-    assert expected <= set(types) and types["branch"] == "QUALITY"
-    assert not {"ml_scoring", "ml_train", "ai_summary", "saved_query_refresh"} & set(types)
+                "python", "schema_check", "data_compare", "anomaly_detection", "branch", "ml_scoring", "ml_train", "ai_summary",
+                "export_file", "database_output", "rest_output", "kafka_output", "email_report", "saved_query_refresh"}
+    assert expected <= set(types) and types["branch"] == "QUALITY" and types["ml_train"] == "ML & AI"
 
 
 def test_cleaning_chain(client, engineer):

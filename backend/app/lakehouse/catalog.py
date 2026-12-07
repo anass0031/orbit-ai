@@ -103,6 +103,9 @@ def write_version(db: Session, *, layer: str, name: str, table: pa.Table, schema
         ds.row_count = table.num_rows
         ds.size_bytes = len(data)
         ds.last_updated_at = utcnow()
+        from app.services.domains import inherit  # late import: services depend on the catalogue
+
+        inherit(db, ds, dv)
         db.flush()
     except Exception:
         storage.delete(key)  # keep storage and catalogue consistent

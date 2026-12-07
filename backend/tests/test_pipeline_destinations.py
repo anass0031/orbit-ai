@@ -1,4 +1,4 @@
-"""New pipeline tools — destination nodes."""
+"""New pipeline tools — destinations, ML and AI nodes."""
 import csv
 import io
 import json
@@ -11,7 +11,7 @@ import openpyxl
 import pytest
 
 from app.core.config import get_settings
-from app.services import notify
+from app.services import llm, notify
 from tests.conftest import bronze, cleaned
 from tests.test_pipeline_tools import chain, node, pipeline, rows, run, validate
 
@@ -147,6 +147,80 @@ def test_email_report(client, engineer, sales, smtp, monkeypatch):
     monkeypatch.setattr(get_settings(), "smtp_host", "")
     d = run(client, engineer, pipeline(client, engineer, g)["id"], ok=False)
     assert "E-mail is not configured" in d["error_message"]
+
+
+def test_saved_query_refresh_and_dashboard(client, engineer, analyst, as_admin, sales):
+    sql = f"SELECT region, round(sum(revenue), 2) AS revenue FROM {sales['gold']['qualified_name']} GROUP BY 1 ORDER BY 2 DESC"
+    q = client.post("/api/v1/sql/saved", headers=analyst, json={"title": "Revenue leaderboard", "sql": sql}).json()
+    g = chain(node("in", "dataset_input", dataset_id=sales["gold"]["id"]), node("r", "saved_query_refresh", saved_query_id=q["id"]))
+    p = pipeline(client, engineer, g, name="nightly gold")
+    run(client, engineer, p["id"])
+    saved = next(x for x in client.get("/api/v1/sql/saved", headers=analyst).json() if x["id"] == q["id"])
+    assert saved["refreshed_by"] == "nightly gold" and saved["last_result"]["row_count"] == 4
+    assert [c["name"] for c in saved["last_result"]["columns"]] == ["region", "revenue"]
+    dash = client.get("/api/v1/dashboard", headers=as_admin).json()
+    assert dash["refreshed_queries"][0]["title"] == "Revenue leaderboard" and len(dash["refreshed_queries"][0]["rows"]) == 4
+
+
+def test_ai_summary_grounded_and_unavailable(client, engineer, as_admin, sales, monkeypatch):
+    def fake(system, user):
+        data = json.loads(user.split('">', 1)[1].split("</data>")[0])
+        top = max(data, key=lambda r: r[2])
+        return {"summary": f"The best month-region is {top[0]} with {top[2]:,.2f} in revenue.", "key_points": [f"{len(data)} rows"]}, {"model": "fake"}
+
+    monkeypatch.setattr(llm, "chat_json", fake)
+    g = chain(node("in", "dataset_input", dataset_id=sales["gold"]["id"]),
+              node("a", "ai_summary", instructions="Which region and month sold the most?", notify=True, roles=["admin"]))
+    p = pipeline(client, engineer, g)
+    d = run(client, engineer, p["id"])
+    art = d["artifacts"][0]
+    assert art["status"] == "succeeded" and art["details"]["grounding"]["status"] == "verified" and "revenue" in art["details"]["summary"]
+    notes = client.get("/api/v1/notifications", headers=as_admin).json()
+    assert notes["unread"] >= 1 and notes["items"][0]["title"].startswith("AI summary")
+
+    def down(*_):
+        raise llm.LlmUnavailable("Ollama is not reachable")
+
+    monkeypatch.setattr(llm, "chat_json", down)
+    d = run(client, engineer, p["id"])  # on_error defaults to "warn" for the AI summary
+    assert d["status"] == "succeeded" and d["artifacts"][0]["status"] == "failed" and "not reachable" in d["artifacts"][0]["message"]
+
+
+def test_ml_scoring_and_retraining(client, engineer, analyst, sales):
+    b = sales["silver"]
+    common = dict(dataset_id=b["id"], task="regression", target="amount", features=["quantity", "unit_price", "segment", "category"],
+                  split={"strategy": "random", "test_size": 0.25, "random_state": 7})
+    rf = client.post("/api/v1/ml/experiments", headers=analyst, json={**common, "model_type": "random_forest_regressor", "params": {"n_estimators": 60}}).json()
+    ridge = client.post("/api/v1/ml/experiments", headers=analyst, json={**common, "model_type": "ridge_regression"}).json()
+    mv = client.post(f"/api/v1/ml/experiments/{rf['id']}/register", headers=analyst, json={"name": "amount_model"}).json()
+    client.post(f"/api/v1/ml/models/{mv['id']}/stage", headers=analyst, json={"stage": "production"})
+
+    score = chain(node("in", "dataset_input", dataset_id=b["id"]), node("m", "ml_scoring", model_name="amount_model"),
+                  node("o", "output", layer="gold", name="sales_scored"))
+    d = run(client, engineer, pipeline(client, engineer, score)["id"])
+    assert "amount_model v1 (production)" in d["node_status"]["m"]["message"]
+    out, _ = rows(client, engineer, "gold", "sales_scored", limit=500)
+    err = sum(abs(r["prediction"] - r["amount"]) for r in out) / len(out)
+    assert err < 0.5 * sum(abs(r["amount"] - sum(x["amount"] for x in out) / len(out)) for r in out) / len(out)
+    missing = chain(node("in", "dataset_input", dataset_id=sales["gold"]["id"]), node("m", "ml_scoring", model_name="amount_model"),
+                    node("o", "output", layer="gold", name="x"))
+    assert any("needs column(s)" in i["message"] for i in validate(client, engineer, missing)["issues"])
+
+    train = {"nodes": [node("in", "dataset_input", dataset_id=b["id"]), node("o", "output", layer="silver", name="sales_training"),
+                       node("t", "ml_train", experiment_id=ridge["id"], model_name="amount_model", promote="staging")],
+             "edges": [{"source": "in", "target": "o"}, {"source": "o", "target": "t"}]}
+    p = pipeline(client, engineer, train)
+    d = run(client, engineer, p["id"])
+    assert d["artifacts"][0]["details"]["registered"] is False and "not better" in d["artifacts"][0]["message"]  # ridge < forest
+    train["nodes"][2]["config"].update(experiment_id=rf["id"], model_name="amount_model_nightly", promote="production")
+    client.put(f"/api/v1/pipelines/{p['id']}", headers=engineer, json={"graph": train})
+    d = run(client, engineer, p["id"])
+    art = d["artifacts"][0]["details"]
+    assert art["registered"] and art["stage"] == "production" and art["dataset"].startswith("silver.sales_training v")
+    models = {m["name"]: m for m in client.get("/api/v1/ml/models", headers=analyst).json()}
+    assert models["amount_model_nightly"]["versions"][0]["stage"] == "production"
+    bad = {**train, "edges": [{"source": "in", "target": "t"}, {"source": "in", "target": "o"}]}
+    assert any("after a Dataset output" in i["message"] for i in validate(client, engineer, bad)["issues"])
 
 
 # ── with the demo containers (skipped otherwise) ─────────────────────────

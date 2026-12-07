@@ -24,12 +24,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const forbidden = meta?.permission && !can(meta.permission);
 
   return (
-    <div className="min-h-screen bg-orbit-bg text-white flex">
+    <div className="min-h-screen bg-orbit-bg text-orbit-text flex">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         {meta && (
           <header className="px-6 py-4 border-b border-orbit-border bg-orbit-panel/60">
-            <h1 className="text-lg font-bold text-white">{meta.title}</h1>
+            <h1 className="text-lg font-bold text-orbit-text">{meta.title}</h1>
             <p className="text-xs text-orbit-muted mt-0.5">{meta.subtitle}</p>
           </header>
         )}

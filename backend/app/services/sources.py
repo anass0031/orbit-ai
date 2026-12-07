@@ -75,7 +75,7 @@ def source_out(db: Session, s: DataSource) -> dict:
         "description": s.description, "config": cfg, "has_secret": bool(s.secret_ciphertext), "owner_id": s.owner_id,
         "last_tested_at": s.last_tested_at, "last_test_ok": s.last_test_ok, "last_test_message": s.last_test_message,
         "last_sync_at": s.last_sync_at, "created_at": s.created_at, "updated_at": s.updated_at,
-        "objects": n_objects, "jobs": n_jobs, "write_enabled": bool(s.write_enabled),
+        "objects": n_objects, "jobs": n_jobs, "write_enabled": bool(s.write_enabled), "domain_id": s.domain_id,
         "last_run": {"id": last_run.id, "status": last_run.status, "records_out": last_run.records_out,
                      "finished_at": last_run.finished_at, "error_message": last_run.error_message} if last_run else None,
     }

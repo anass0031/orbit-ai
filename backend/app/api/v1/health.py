@@ -47,10 +47,19 @@ def _kafka() -> str:
     return f"{k.bootstrap()}, {len(md.brokers)} broker(s), {len([t for t in md.topics if not t.startswith('__')])} topic(s)"
 
 
+def _ollama() -> str:
+    from app.services import llm
+
+    st = llm.status()
+    if not st["reachable"]:
+        raise RuntimeError(st["error"])
+    return f"{st['url']}, model {st['model']}" + ("" if st["model_available"] else " NOT INSTALLED")
+
+
 @router.get("/health", summary="Liveness and readiness (database, object storage, job queue, Kafka). Public, used by Docker.")
 def health():
     components = {"database": _probe(_db), "object_storage": _probe(lambda: get_storage().ping()), "job_queue": _probe(_queue),
-                  "kafka": _probe(_kafka)}
-    # Kafka is only needed by streaming: the API is "ok" without it (Docker health checks rely on this endpoint)
-    ok = all(c["status"] == "up" for k, c in components.items() if k != "kafka")
+                  "kafka": _probe(_kafka), "llm": _probe(_ollama)}
+    # Kafka (streaming) and Ollama (AI analyst) are optional: the API is "ok" without them (Docker health checks use this)
+    ok = all(c["status"] == "up" for k, c in components.items() if k not in ("kafka", "llm"))
     return {"status": "ok" if ok else "degraded", "storage_backend": get_settings().storage_backend, "components": components}

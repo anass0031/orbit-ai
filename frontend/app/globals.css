@@ -4,13 +4,61 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme tokens: space-separated RGB so Tailwind opacity modifiers (bg-orbit-card/60) work.
+   Dark is the default; html.light switches every token (see lib/theme.tsx). */
 :root {
   color-scheme: dark;
+  --orbit-bg: 9 13 24;
+  --orbit-sidebar: 16 23 39;
+  --orbit-panel: 13 19 34;
+  --orbit-card: 21 31 50;
+  --orbit-card-hover: 27 39 64;
+  --orbit-border: 30 41 59;
+  --orbit-border-strong: 51 65 85;
+  --orbit-purple: 121 92 255;
+  --orbit-purple-hover: 104 73 245;
+  --orbit-purple-light: 167 139 250;
+  --orbit-cyan: 0 212 255;
+  --orbit-green: 32 201 151;
+  --orbit-amber: 245 158 11;
+  --orbit-red: 239 68 68;
+  --orbit-red-light: 248 113 113;
+  --orbit-text: 248 250 252;
+  --orbit-muted: 139 155 180;
+  --orbit-subtle: 100 116 139;
+  --orbit-nav: 148 163 184;
+  --orbit-overlay: 255 255 255;
+  --orbit-grid: 11 16 30;
+}
+
+html.light {
+  color-scheme: light;
+  --orbit-bg: 244 246 251;
+  --orbit-sidebar: 255 255 255;
+  --orbit-panel: 248 250 252;
+  --orbit-card: 255 255 255;
+  --orbit-card-hover: 241 245 249;
+  --orbit-border: 226 232 240;
+  --orbit-border-strong: 203 213 225;
+  --orbit-purple: 109 74 255;
+  --orbit-purple-hover: 92 56 240;
+  --orbit-purple-light: 98 60 220;
+  --orbit-cyan: 8 145 178;
+  --orbit-green: 5 150 105;
+  --orbit-amber: 217 119 6;
+  --orbit-red: 220 38 38;
+  --orbit-red-light: 220 38 38;
+  --orbit-text: 15 23 42;
+  --orbit-muted: 71 85 105;
+  --orbit-subtle: 100 116 139;
+  --orbit-nav: 71 85 105;
+  --orbit-overlay: 15 23 42;
+  --orbit-grid: 248 250 252;
 }
 
 body {
-  background-color: #090d18;
-  color: #f8fafc;
+  background-color: rgb(var(--orbit-bg));
+  color: rgb(var(--orbit-text));
   font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   overflow-x: hidden;
 }
@@ -21,19 +69,19 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #090d18;
+  background: rgb(var(--orbit-bg));
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: rgb(var(--orbit-border));
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: rgb(var(--orbit-border-strong));
 }
 
 @layer components {
   .orbit-input {
-    @apply w-full px-3 py-2 rounded-lg bg-orbit-card border border-orbit-border text-xs text-white placeholder-orbit-subtle focus:outline-none focus:border-orbit-purple disabled:opacity-50;
+    @apply w-full px-3 py-2 rounded-lg bg-orbit-card border border-orbit-border text-xs text-orbit-text placeholder-orbit-subtle focus:outline-none focus:border-orbit-purple disabled:opacity-50;
   }
   .orbit-label {
     @apply text-[10px] font-semibold uppercase tracking-wider text-orbit-subtle;
@@ -45,14 +93,14 @@ body {
     @apply px-3 py-2.5 text-xs border-b border-orbit-border/60 align-middle;
   }
   .orbit-table tbody tr {
-    @apply hover:bg-white/[0.02] transition;
+    @apply hover:bg-orbit-overlay/[0.02] transition;
   }
 }
 
 /* Pipeline editor (React Flow) */
 .etl-dot-grid {
-  background-color: #0b101e;
-  background-image: radial-gradient(#1e293b 1.25px, transparent 1.25px);
+  background-color: rgb(var(--orbit-grid));
+  background-image: radial-gradient(rgb(var(--orbit-border-strong) / 0.7) 1.25px, transparent 1.25px);
   background-size: 20px 20px;
 }
 .react-flow__attribution {
@@ -60,33 +108,33 @@ body {
 }
 .react-flow__controls {
   box-shadow: none !important;
-  border: 1px solid #1e293b;
+  border: 1px solid rgb(var(--orbit-border));
   border-radius: 8px;
   overflow: hidden;
 }
 .react-flow__controls-button {
-  background: #151f32 !important;
-  border-bottom: 1px solid #1e293b !important;
-  fill: #94a3b8 !important;
+  background: rgb(var(--orbit-card)) !important;
+  border-bottom: 1px solid rgb(var(--orbit-border)) !important;
+  fill: rgb(var(--orbit-nav)) !important;
 }
 .react-flow__controls-button:hover {
-  background: #1b2740 !important;
+  background: rgb(var(--orbit-card-hover)) !important;
 }
 .react-flow__edge-path {
-  stroke: #334155;
+  stroke: rgb(var(--orbit-border-strong));
   stroke-width: 2;
 }
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: #795cff;
+  stroke: rgb(var(--orbit-purple));
 }
 .react-flow__handle {
   width: 11px;
   height: 11px;
-  background: #151f32;
-  border: 2px solid #94a3b8;
+  background: rgb(var(--orbit-card));
+  border: 2px solid rgb(var(--orbit-nav));
 }
 .react-flow__handle:hover {
-  border-color: #00d4ff;
+  border-color: rgb(var(--orbit-cyan));
 }
 
 .react-flow {

@@ -56,7 +56,7 @@ function ProducerCard({ topics }: { topics: KafkaTopic[] }) {
         right={st && <StatusPill status={st.status === "finished" || st.status === "stopped" ? "succeeded" : st.status === "lost" ? "failed" : st.status} />} />
       {st && st.status !== "idle" && (
         <div className="text-xs text-orbit-muted mb-3">
-          <span className="font-mono text-white">{st.topic}</span> · {compact(st.produced)} produced · {compact(st.malformed)} malformed
+          <span className="font-mono text-orbit-text">{st.topic}</span> · {compact(st.produced)} produced · {compact(st.malformed)} malformed
           {st.delivery_errors ? ` · ${st.delivery_errors} delivery errors` : ""}{st.status === "lost" ? " · worker lost (no heartbeat)" : ""}
           {st.error && <span className="text-orbit-redLight"> · {st.error}</span>}
         </div>
@@ -185,7 +185,7 @@ export default function StreamingPage() {
             <tbody>
               {jobs.map((j) => (
                 <tr key={j.id}>
-                  <td><div className="text-white">{j.name}</div><div className="text-[11px] text-orbit-subtle font-mono">{j.consumer_group}</div>
+                  <td><div className="text-orbit-text">{j.name}</div><div className="text-[11px] text-orbit-subtle font-mono">{j.consumer_group}</div>
                     {j.status === "paused" && <Badge tone="amber">paused</Badge>}</td>
                   <td className="text-[11px] font-mono"><button className="text-orbit-purpleLight hover:underline" onClick={() => j.topic && setOpenTopic(j.topic)}>{j.topic}</button> → {j.destination}</td>
                   <td className={cn("text-right font-mono", (j.lag ?? 0) > 0 ? "text-orbit-amber" : "text-orbit-green")}>{j.lag ?? "—"}</td>
@@ -213,7 +213,7 @@ export default function StreamingPage() {
               <tbody>
                 {topics.items.map((t) => (
                   <tr key={t.name} className="cursor-pointer" onClick={() => setOpenTopic(t.name)}>
-                    <td className="font-mono text-white">{t.name}{t.health !== "healthy" && <Badge tone="red" className="ml-1">degraded</Badge>}</td>
+                    <td className="font-mono text-orbit-text">{t.name}{t.health !== "healthy" && <Badge tone="red" className="ml-1">degraded</Badge>}</td>
                     <td className="text-right font-mono">{t.partitions}</td>
                     <td className="text-right font-mono">{compact(t.end_offset)}</td>
                     <td className="text-right font-mono text-[11px]">{rate(t.messages_per_s)}</td>

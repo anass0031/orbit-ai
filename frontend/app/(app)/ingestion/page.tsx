@@ -70,7 +70,7 @@ export default function IngestionPage() {
             <tbody>
               {jobs.map((j) => (
                 <tr key={j.id}>
-                  <td><div className="text-white">{j.name}</div><div className="text-[11px] font-mono text-orbit-subtle">bronze.{j.destination_name}</div></td>
+                  <td><div className="text-orbit-text">{j.name}</div><div className="text-[11px] font-mono text-orbit-subtle">bronze.{j.destination_name}</div></td>
                   <td><Link href={`/sources/${j.source_id}`} className="text-orbit-purpleLight hover:underline">{srcName(j.source_id)}</Link></td>
                   <td><Badge tone={j.mode === "streaming" ? "cyan" : j.mode === "incremental" ? "purple" : "gray"}>{MODE_LABEL[j.mode]}</Badge>
                     {j.status === "paused" && <Badge tone="amber" className="ml-1">paused</Badge>}</td>
@@ -105,7 +105,7 @@ export default function IngestionPage() {
                 {runs.items.map((r) => (
                   <tr key={r.id} className="cursor-pointer" onClick={() => router.push(`/ingestion/runs/${r.id}`)}>
                     <td>
-                      <div className="text-white">{r.job_name}</div>
+                      <div className="text-orbit-text">{r.job_name}</div>
                       {r.status === "failed" && <div className="text-[11px] text-orbit-redLight truncate max-w-md">{r.error_message}</div>}
                     </td>
                     <td className="text-[11px] text-orbit-muted">{r.trigger}{r.attempt > 1 ? ` · attempt ${r.attempt}` : ""}</td>

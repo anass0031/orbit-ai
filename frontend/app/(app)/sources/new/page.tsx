@@ -192,7 +192,7 @@ function Wizard() {
       <div className="grid grid-cols-5 gap-2">
         {STEPS.map((label, i) => (
           <div key={label} className={cn("p-2.5 rounded-xl border text-[11px] font-semibold transition",
-            step === i ? "bg-orbit-purple/20 border-orbit-purple text-white"
+            step === i ? "bg-orbit-purple/20 border-orbit-purple text-orbit-text"
               : step > i ? "bg-orbit-green/10 border-orbit-green/40 text-orbit-green" : "bg-orbit-card border-orbit-border text-orbit-muted")}>
             <div className="text-[10px] opacity-70">Step {i + 1}</div>{label}
           </div>
@@ -204,7 +204,7 @@ function Wizard() {
 
         {step === 0 && (
           <div className="space-y-4">
-            <h3 className="text-base font-bold text-white">Choose a connector</h3>
+            <h3 className="text-base font-bold text-orbit-text">Choose a connector</h3>
             {!connectors ? <LoadingState /> : (
               <div className="grid sm:grid-cols-2 gap-3">
                 {connectors.map((c) => (
@@ -215,7 +215,7 @@ function Wizard() {
                       <ConnectorIcon type={c.type} />
                       <span className="flex gap-1">{c.modes.map((m) => <Badge key={m} className="text-[10px] px-1.5">{m}</Badge>)}</span>
                     </div>
-                    <div className="text-sm font-bold text-white">{c.label}</div>
+                    <div className="text-sm font-bold text-orbit-text">{c.label}</div>
                     <div className="text-[11px] text-orbit-muted">{c.description}</div>
                   </button>
                 ))}
@@ -226,7 +226,7 @@ function Wizard() {
 
         {step === 1 && conn && (
           <div className="space-y-4">
-            <h3 className="text-base font-bold text-white">Connection details — {CONNECTOR_LABEL[conn.type]}</h3>
+            <h3 className="text-base font-bold text-orbit-text">Connection details — {CONNECTOR_LABEL[conn.type]}</h3>
             <Field label="Display name" error={errors.name}>
               <input className="orbit-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Shop database" />
             </Field>
@@ -241,7 +241,7 @@ function Wizard() {
         {step === 2 && source && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Test the connection</h3>
+              <h3 className="text-base font-bold text-orbit-text">Test the connection</h3>
               <Button icon={RefreshCw} loading={busy} onClick={runTest}>Run the test</Button>
             </div>
             <TestResult ok={source.last_test_ok} message={source.last_test_message} at={source.last_tested_at} />
@@ -252,7 +252,7 @@ function Wizard() {
         {step === 3 && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Discovered {conn?.type === "kafka" ? "topics" : conn?.type === "rest_api" ? "endpoints" : "tables"}</h3>
+              <h3 className="text-base font-bold text-orbit-text">Discovered {conn?.type === "kafka" ? "topics" : conn?.type === "rest_api" ? "endpoints" : "tables"}</h3>
               <Button icon={RefreshCw} size="sm" loading={busy} onClick={discover}>Discover again</Button>
             </div>
             {busy && objects.length === 0 && <LoadingState label="Reading the schema and sampling rows…" />}
@@ -262,7 +262,7 @@ function Wizard() {
                   objectId === o.id ? "bg-orbit-purple/10 border-orbit-purple/60" : "bg-orbit-bg border-orbit-border")}>
                   <span className="flex items-center gap-3">
                     <input type="radio" checked={objectId === o.id} onChange={() => setObjectId(o.id)} />
-                    <span className="font-mono text-white">{o.name}</span><Badge>{o.object_type}</Badge>
+                    <span className="font-mono text-orbit-text">{o.name}</span><Badge>{o.object_type}</Badge>
                   </span>
                   <span className={o.schema.length ? "text-orbit-muted" : "text-orbit-amber"}>
                     {o.schema.length ? `${compact(o.row_estimate)} rows · ${o.schema.length} columns` : "no schema"}
@@ -286,7 +286,7 @@ function Wizard() {
 
         {step === 4 && conn && obj && (
           <div className="space-y-4">
-            <h3 className="text-base font-bold text-white">Ingestion job — <span className="font-mono">{obj.name}</span> → Bronze</h3>
+            <h3 className="text-base font-bold text-orbit-text">Ingestion job — <span className="font-mono">{obj.name}</span> → Bronze</h3>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               {(["full", "incremental", "scheduled", "streaming"] as JobMode[]).map((m) => {
                 const supported = conn.modes.includes(m) || (m === "scheduled" && conn.modes.includes("full"));
@@ -294,7 +294,7 @@ function Wizard() {
                   <button key={m} disabled={!supported || done} onClick={() => setMode(m)}
                     className={cn("p-3.5 rounded-xl border text-left space-y-1 disabled:opacity-40 disabled:cursor-not-allowed",
                       mode === m ? "bg-orbit-purple/20 border-orbit-purple" : "bg-orbit-bg border-orbit-border")}>
-                    <div className="font-bold text-sm text-white">{MODE_LABEL[m]}</div>
+                    <div className="font-bold text-sm text-orbit-text">{MODE_LABEL[m]}</div>
                     <div className="text-orbit-muted">{supported ? MODE_TEXT[m] : `Not available for ${conn.label}`}</div>
                   </button>
                 );
@@ -312,7 +312,7 @@ function Wizard() {
                   </select>
                 </Field>
                 <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-xs text-white pt-6">
+                  <label className="flex items-center gap-2 text-xs text-orbit-text pt-6">
                     <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />Repeat automatically
                   </label>
                   {repeat && <Field label="Every (minutes)" error={errors.schedule_interval_minutes}>
@@ -342,7 +342,7 @@ function Wizard() {
             {streamJob ? (
               <InlineAlert tone="green">
                 Streaming job created. The stream tick (every 10 s) starts a batch as soon as the topic has unread messages —{" "}
-                <Link href="/streaming" className="underline text-white">follow it on the Kafka Streaming page</Link>.
+                <Link href="/streaming" className="underline text-orbit-text">follow it on the Kafka Streaming page</Link>.
               </InlineAlert>
             ) : !run ? (
               <Button variant="primary" icon={CheckCircle2} loading={busy} disabled={!jobValid} onClick={createJob}>
@@ -351,9 +351,9 @@ function Wizard() {
             ) : (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs text-white">First load <StatusPill status={run.status} />
+                  <div className="flex items-center gap-2 text-xs text-orbit-text">First load <StatusPill status={run.status} />
                     {run.records_out != null && <span className="text-orbit-muted">{run.records_out.toLocaleString()} rows</span>}</div>
-                  <Link href={`/ingestion/runs/${run.id}`} className="text-xs text-orbit-purpleLight hover:text-white flex items-center gap-1">Run details <ExternalLink className="w-3 h-3" /></Link>
+                  <Link href={`/ingestion/runs/${run.id}`} className="text-xs text-orbit-purpleLight hover:text-orbit-text flex items-center gap-1">Run details <ExternalLink className="w-3 h-3" /></Link>
                 </div>
                 {run.error_message && <InlineAlert tone="red">{run.error_message}</InlineAlert>}
                 <RunLogs logs={run.logs || []} />

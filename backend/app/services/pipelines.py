@@ -3,7 +3,7 @@
 Lifecycle: the visual editor saves a *draft* graph → `publish` validates it (dry run in DuckDB) and freezes it
 as version N → a *run* executes a snapshot of that version in the background (Celery worker) → the outputs
 are checked against their quality rules and written as new Silver / Gold dataset versions → the destination nodes
-(files, databases, APIs, Kafka, e-mail) are executed → automation decides what happens next
+(files, databases, APIs, Kafka, e-mail, ML, AI) are executed → automation decides what happens next
 (retry, notifications, dependent pipelines — see services/automation.py).
 """
 from __future__ import annotations

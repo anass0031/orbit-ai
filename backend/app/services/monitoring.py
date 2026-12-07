@@ -199,6 +199,8 @@ def dashboard(db: Session) -> dict:
         "sources": {s: c for s, c in db.execute(select(DataSource.status, func.count()).group_by(DataSource.status)).all()},
         "ingestion": ingestion_stats(db, 7),
         "streaming": _stream_summary(db),
+        "analytics": _analytics(db),
+        "refreshed_queries": _refreshed(db),
         "automation": _automation(db),
         "recent_runs": recent_runs,
         "recent_issues": recent_issues,
@@ -211,6 +213,34 @@ def _stream_summary(db: Session) -> dict:
 
     m = metrics(db, "15m")
     return {"current": m["current"], "sampler": m["sampler"]}
+
+
+def _analytics(db: Session) -> dict:
+    """SQL Studio, ML and AI analyst activity over the last 7 days."""
+    from app.models import AiMessage, Experiment, ModelVersion, SQLQuery
+
+    since = utcnow() - timedelta(days=7)
+    return {
+        "sql_queries_7d": db.scalar(select(func.count()).select_from(SQLQuery).where(SQLQuery.is_saved.is_(False),
+                                                                                    SQLQuery.created_at >= since)) or 0,
+        "saved_queries": db.scalar(select(func.count()).select_from(SQLQuery).where(SQLQuery.is_saved.is_(True))) or 0,
+        "experiments": db.scalar(select(func.count()).select_from(Experiment)) or 0,
+        "models": db.scalar(select(func.count(func.distinct(ModelVersion.name)))) or 0,
+        "models_in_production": db.scalar(select(func.count()).select_from(ModelVersion).where(ModelVersion.stage == "production")) or 0,
+        "ai_questions_7d": db.scalar(select(func.count()).select_from(AiMessage).where(AiMessage.role == "user",
+                                                                                      AiMessage.created_at >= since)) or 0,
+    }
+
+
+def _refreshed(db: Session) -> list[dict]:
+    """Saved SQL Studio queries refreshed by a pipeline (latest snapshot)."""
+    from app.models import SQLQuery
+
+    qs = db.scalars(select(SQLQuery).where(SQLQuery.is_saved.is_(True), SQLQuery.refreshed_at.is_not(None))
+                    .order_by(SQLQuery.refreshed_at.desc()).limit(4))
+    return [{"id": q.id, "title": q.title, "refreshed_at": q.refreshed_at, "refreshed_by": q.refreshed_by,
+             "columns": (q.last_result or {}).get("columns", []), "rows": ((q.last_result or {}).get("rows") or [])[:10],
+             "row_count": (q.last_result or {}).get("row_count")} for q in qs]
 
 
 def _automation(db: Session) -> dict:
@@ -228,3 +258,4 @@ def _automation(db: Session) -> dict:
                           "next_run_at": p.next_run_at, "last_run_status": p.last_run_status})
     items.sort(key=lambda x: (x["next_run_at"] is None, x["next_run_at"] or utcnow()))
     return {"automated": len(items), "scheduled": sum(1 for x in items if "schedule" in x["triggers"]), "next": items[:6]}
+

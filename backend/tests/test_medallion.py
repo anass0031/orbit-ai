@@ -183,13 +183,13 @@ def test_lineage(client, engineer, analyst):
     s, b = silver(client, engineer, "orders_lin")
     run_pipeline(client, engineer, "gold lin", chain(node("in", "dataset_input", dataset_id=s["id"]), node("o", "output", layer="gold", name="kpi_lin")))
     gold = next(d for d in client.get("/api/v1/datasets?layer=gold", headers=engineer).json() if d["name"] == "kpi_lin")
-    ls = client.get(f"/api/v1/datasets/{s['id']}/lineage", headers=analyst).json()
+    ls = client.get(f"/api/v1/datasets/{s['id']}/lineage", headers=engineer).json()
     assert ls["sources"] == [{"dataset_id": b["id"], "qualified_name": b["qualified_name"], "version": 1}]
     assert [x["qualified_name"] for x in ls["produced"]] == ["gold.kpi_lin"] and ls["pipeline_run_id"]
-    lg = client.get(f"/api/v1/datasets/{gold['id']}/lineage", headers=analyst).json()
+    lg = client.get(f"/api/v1/datasets/{gold['id']}/lineage", headers=engineer).json()
     assert lg["sources"][0]["qualified_name"] == s["qualified_name"] and lg["produced"] == []
-    assert client.get(f"/api/v1/datasets/{b['id']}/lineage", headers=analyst).json()["source_import_id"]
-    detail = client.get(f"/api/v1/datasets/{s['id']}", headers=analyst).json()
+    assert client.get(f"/api/v1/datasets/{b['id']}/lineage", headers=engineer).json()["source_import_id"]
+    detail = client.get(f"/api/v1/datasets/{s['id']}", headers=engineer).json()
     assert detail["versions"][0]["lineage"][0]["dataset_id"] == b["id"]
 
 

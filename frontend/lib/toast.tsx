@@ -22,7 +22,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`px-4 py-2.5 rounded-xl bg-orbit-card border shadow-2xl flex items-center gap-2.5 text-xs font-medium text-white max-w-xl ${
+            className={`px-4 py-2.5 rounded-xl bg-orbit-card border shadow-2xl flex items-center gap-2.5 text-xs font-medium text-orbit-text max-w-xl ${
               t.tone === "error" ? "border-orbit-red/50" : "border-orbit-purple/50"
             }`}
           >

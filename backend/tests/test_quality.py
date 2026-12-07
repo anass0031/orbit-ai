@@ -36,7 +36,7 @@ def test_rules_scores_and_issues(client, as_engineer, as_analyst):
     assert ov["score"] == round(sum(scores) / 7, 1)
     assert ov["dimensions"]["uniqueness"] == 50.0 and ov["dimensions"]["completeness"] == 87.5
     assert ov["open_issues"] == 4
-    assert client.get(f"/api/v1/datasets/{ds['id']}", headers=as_analyst).json()["quality_score"] == round(sum(scores) / 7, 2)
+    assert client.get(f"/api/v1/datasets/{ds['id']}", headers=as_engineer).json()["quality_score"] == round(sum(scores) / 7, 2)
 
     # a second run updates the same anomalies instead of opening new ones
     client.post(f"/api/v1/quality/datasets/{ds['id']}/run", headers=as_engineer)

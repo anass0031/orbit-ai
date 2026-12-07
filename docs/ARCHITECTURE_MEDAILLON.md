@@ -17,6 +17,8 @@ Chaque écriture crée une nouvelle version Parquet immuable dans MinIO.
 | **R1. Gold passe par Silver** | Une sortie Gold ne peut pas recevoir de donnée issue de Bronze ou d'une source brute. Le nœud `date_dimension` est autorisé |
 | **R2. Silver doit être nettoyé** | Tout chemin d'une donnée brute vers une sortie Silver passe par `dedupe` **et** `quality_check` |
 | **R3. Pas de retour en arrière** | Une sortie Silver ne peut pas recevoir de donnée issue de Gold |
+| **R4. L'analyste lit Silver et Gold** | Le rôle `analyst` ne lit pas Bronze, sauf si `allowed_roles` du dataset contient `analyst` |
+| **R5. Alerte de fraîcheur** | SQL Studio et les tableaux de bord signalent un dataset plus ancien que `ORBIT_STALE_AFTER_HOURS` |
 
 R1 à R3 sont contrôlées à la validation, à la publication et juste avant chaque exécution (`backend/app/processing/medallion.py`). Le parcours suit toutes les branches, y compris les deux ports de `branch` et les sous-pipelines. Un sous-pipeline modifié après la publication du pipeline parent est donc détecté au lancement : l'exécution échoue avec `medallion_rule_violation` et rien n'est écrit.
 
@@ -75,3 +77,10 @@ Le star schema reste stocké dans Gold (Parquet, versionné) et il est **copié*
 - Chaque table est rechargée entièrement : rejouer une publication ne crée aucun doublon.
 - Avant la validation, chaque table est comparée à Gold (nombre de lignes et somme de `amount`). Un écart ou une erreur annule tout : le warehouse garde son état précédent et l'exécution échoue.
 - L'historique est visible sur la page *Warehouse* (`GET /api/v1/warehouse/publications`).
+
+## 8. Usage par l'analyste
+
+- SQL Studio, l'analyste IA, le ML et les tableaux de bord lisent le Lakehouse, pas le warehouse.
+- SQL Studio repère les tables `fact`, `dimension` et `mart` et propose les jointures du modèle.
+- L'analyste IA reçoit les relations du star schema, et une table de faits arrive toujours avec ses dimensions.
+- Le tableau de bord *Shop star schema* est construit sur `gold.fact_orders` et ses dimensions.

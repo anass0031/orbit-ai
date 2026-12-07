@@ -32,7 +32,7 @@ class TimestampMixin:
 
 
 class RunMixin:
-    """Columns shared by every long-running operation (pipeline and ingestion runs)."""
+    """Columns shared by every long-running operation (pipeline runs today; ingestion jobs and ML later)."""
 
     status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
     queued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

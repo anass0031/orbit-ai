@@ -34,7 +34,8 @@ def create_app() -> FastAPI:
         allow_credentials=False,  # the token travels in the Authorization header, not in cookies
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["*"],
-        expose_headers=["X-Correlation-ID"],
+        # the SQL Studio export reads its row count from these headers
+        expose_headers=["X-Correlation-ID", "X-Orbit-Rows", "X-Orbit-Truncated", "Content-Disposition"],
     )
 
     @app.middleware("http")

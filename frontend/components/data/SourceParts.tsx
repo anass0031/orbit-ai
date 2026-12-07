@@ -75,7 +75,7 @@ export function TestResult({ ok, message, at }: { ok: boolean | null | undefined
     <div className={cn("p-3 rounded-lg border text-xs flex items-start gap-2", ok ? "bg-orbit-green/10 border-orbit-green/30" : "bg-orbit-red/10 border-orbit-red/30")}>
       {ok ? <Check className="w-4 h-4 text-orbit-green shrink-0" /> : <span className="text-orbit-redLight font-bold shrink-0">✕</span>}
       <div className="min-w-0">
-        <div className="text-white font-medium">{ok ? "Connection test passed" : "Connection test failed"}</div>
+        <div className="text-orbit-text font-medium">{ok ? "Connection test passed" : "Connection test failed"}</div>
         <div className="text-orbit-muted mt-0.5 break-words">{message}</div>
         {at && <div className="text-orbit-subtle text-[10px] mt-1">{dateTime(at)}</div>}
       </div>
@@ -99,7 +99,7 @@ export function ObjectSchemaTable({ schema, profile, primaryKey = [], timestampC
             const p = prof[c.name];
             return (
               <tr key={c.name}>
-                <td className="font-mono text-white">{c.name}</td>
+                <td className="font-mono text-orbit-text">{c.name}</td>
                 <td>
                   <span className="font-mono text-orbit-cyan">{c.type}</span>
                   {c.source_type && <span className="ml-1.5 text-[10px] font-mono text-orbit-subtle">{c.source_type}</span>}

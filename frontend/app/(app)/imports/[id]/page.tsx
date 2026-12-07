@@ -63,7 +63,7 @@ function OptionsCard({ imp, onDone }: { imp: FileImport; onDone: (i: FileImport)
             </select>
           </Field>
         )}
-        <label className="flex items-center gap-2 text-xs text-white py-2">
+        <label className="flex items-center gap-2 text-xs text-orbit-text py-2">
           <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} />
           First row contains column names
         </label>
@@ -136,7 +136,7 @@ export default function ImportDetailPage() {
 
   return (
     <PageContainer>
-      <Link href="/imports" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-white">
+      <Link href="/imports" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-orbit-text">
         <ArrowLeft className="w-3.5 h-3.5" /> All imports
       </Link>
 
@@ -144,7 +144,7 @@ export default function ImportDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-white">{imp.filename}</h2>
+              <h2 className="text-base font-bold text-orbit-text">{imp.filename}</h2>
               <Badge>{imp.file_format.toUpperCase()}</Badge>
               <StatusPill status={imp.status} />
             </div>

@@ -1,0 +1,13 @@
+fournisseur_id,nom_fournisseur,ville,pays,email_contact,delai_livraison_jours
+1,Atlas Distribution,Casablanca,Maroc,contact@atlasdistribution.com,1
+2,Sahara Tech,Rabat,Maroc,contact@saharatech.com,2
+3,Shenzhen Mobile Co,Shenzhen,Chine,contact@shenzhenmobileco.com,15
+4,Euro Digital,Lyon,France,contact@eurodigital.com,15
+5,Coopérative Tifaouine,Agadir,Maroc,,3
+6,Fès Artisanat,Fès,Maroc,contact@fèsartisanat.com,1
+7,Textiles du Nord,Tanger,Maroc,contact@textilesdunord.com,1
+8,Andalus Home,Séville,Espagne,contact@andalushome.com,15
+9,Argan Bio,Essaouira,Maroc,contact@arganbio.com,3
+10,Souss Délices,Taroudant,Maroc,,3
+11,Istanbul Moda,Istanbul,Turquie,contact@istanbulmoda.com,7
+12,Marrakech Design,Marrakech,Maroc,contact@marrakechdesign.com,3

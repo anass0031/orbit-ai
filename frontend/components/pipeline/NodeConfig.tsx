@@ -55,7 +55,7 @@ export function NodeConfig({ data, upstream, datasets, readOnly, errors, onChang
     case "sql":
       return (
         <Field label="SQL expression" error={errors.query} hint={upstream.length > 1 ? `Tables: input (= input_1)${upstream.map((u, i) => `, input_${i + 1} = ${u.label}`).join("")}` : "Upstream table is named input. Only a single SELECT is allowed."}>
-          <textarea rows={10} disabled={d} spellCheck={false} className="w-full p-3 rounded-lg bg-orbit-bg border border-orbit-border font-mono text-[11px] text-[#E2E8F0] focus:outline-none focus:border-orbit-purple" value={String(c.query || "")} onChange={(e) => set({ query: e.target.value })} />
+          <textarea rows={10} disabled={d} spellCheck={false} className="w-full p-3 rounded-lg bg-orbit-bg border border-orbit-border font-mono text-[11px] text-orbit-text focus:outline-none focus:border-orbit-purple" value={String(c.query || "")} onChange={(e) => set({ query: e.target.value })} />
         </Field>
       );
     case "select": {
@@ -74,7 +74,7 @@ export function NodeConfig({ data, upstream, datasets, readOnly, errors, onChang
                 };
                 return (
                   <div key={col.name} className={cn("p-1.5 rounded-lg border text-[11px]", sel ? "border-orbit-purple/40 bg-orbit-purple/5" : "border-orbit-border")}>
-                    <label className="flex items-center gap-2 font-mono text-white">
+                    <label className="flex items-center gap-2 font-mono text-orbit-text">
                       <input type="checkbox" disabled={d} checked={!!sel} onChange={(e) => update(e.target.checked ? {} : null)} />{col.name}<span className="text-orbit-subtle">{col.type}</span>
                     </label>
                     {sel && (
@@ -128,7 +128,7 @@ export function NodeConfig({ data, upstream, datasets, readOnly, errors, onChang
     }
     case "union":
       return (
-        <label className="flex items-center gap-2 text-xs text-white"><input type="checkbox" disabled={d} checked={!!c.distinct} onChange={(e) => set({ distinct: e.target.checked })} />Remove duplicate rows (UNION instead of UNION ALL)</label>
+        <label className="flex items-center gap-2 text-xs text-orbit-text"><input type="checkbox" disabled={d} checked={!!c.distinct} onChange={(e) => set({ distinct: e.target.checked })} />Remove duplicate rows (UNION instead of UNION ALL)</label>
       );
     case "aggregate": {
       const aggs = (c.aggregations as { func: string; column: string; alias: string }[]) || [];
@@ -232,6 +232,7 @@ export function NodeConfig({ data, upstream, datasets, readOnly, errors, onChang
             </>
           )}
           <Field label="Description"><input className="orbit-input" disabled={d} value={String(c.description || "")} onChange={(e) => set({ description: e.target.value })} /></Field>
+          <p className="text-[11px] text-orbit-subtle">Connect an <b>ML training</b> node after it to retrain a model on the version just written.</p>
         </>
       );
     default:

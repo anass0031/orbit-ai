@@ -98,11 +98,13 @@ export interface Dataset {
   created_at: string;
   last_updated_at?: string | null;
   quality_score?: number | null;
+  allowed_roles?: string[] | null;
   tags?: string[] | null;
   column_docs?: Record<string, string> | null;
   model_role?: "fact" | "dimension" | "mart" | null;
   primary_key?: string[] | null;
   relationships?: { column: string; dimension: string }[] | null;
+  domain_id?: string | null;
 }
 export interface DatasetDetail extends Dataset {
   versions: DatasetVersion[];
@@ -289,6 +291,8 @@ export interface Dashboard {
   sources: Record<string, number>;
   ingestion: IngestionStats;
   streaming: { current: StreamMetrics["current"]; sampler: StreamMetrics["sampler"] };
+  analytics: { sql_queries_7d: number; saved_queries: number; experiments: number; models: number; models_in_production: number; ai_questions_7d: number };
+  refreshed_queries?: { id: string; title: string; refreshed_at: string; refreshed_by: string; columns: { name: string; type: string }[]; rows: unknown[][]; row_count: number }[];
   automation?: { automated: number; scheduled: number; next: { id: string; name: string; triggers: string[]; schedule: string; next_run_at: string | null; last_run_status: string | null }[] };
 }
 
@@ -335,6 +339,7 @@ export interface Source {
   jobs: number;
   last_run?: { id: string; status: string; records_out?: number | null; finished_at?: string | null; error_message?: string | null } | null;
   write_enabled?: boolean;
+  domain_id?: string | null;
 }
 export interface ProfileColumn { name: string; min: unknown; max: unknown; distinct: number | null; null_pct: number | null }
 export interface SourceObject {
@@ -492,7 +497,76 @@ export interface DemoProducer {
   error?: string;
 }
 
-// ── Pipeline automation and catalogue tools ──
+// ── Week 6: SQL Studio, ML, AI analyst ──────────────────────────────────────
+export interface StaleDataset { dataset: string; last_updated_at: string; age_hours: number; limit_hours: number }
+export interface SqlJoin { column: string; dimension: string; key: string; sql: string }
+export interface SqlColumn { name: string; type: string; db_type?: string }
+export interface SqlResult {
+  query_id: string; columns: SqlColumn[]; rows: unknown[][]; row_count: number; truncated: boolean; max_rows: number; stale?: StaleDataset[];
+  duration_ms: number; load_ms: number; datasets: string[];
+}
+export interface SqlInfo { engine: string; read_only: boolean; max_rows: number; timeout_s: number; export_max_rows: number }
+export interface SqlQueryItem {
+  id: string; title: string | null; sql: string; is_saved: boolean; status: string; source: string | null;
+  duration_ms: number | null; row_count: number | null; truncated: boolean | null; error: string | null; datasets: string[];
+  owner_id: string; owner: string | null; created_at: string; updated_at: string;
+  refreshed_at?: string | null; refreshed_by?: string | null;
+  last_result?: { columns: { name: string; type: string }[]; rows: unknown[][]; row_count: number; truncated: boolean } | null;
+  params?: string[];
+}
+export interface SqlSchemaItem {
+  qualified_name: string; layer: "bronze" | "silver" | "gold"; name: string; rows: number | null; version: number;
+  model_role?: "fact" | "dimension" | "mart" | null; primary_key?: string[]; joins?: SqlJoin[];
+  columns: { name: string; type: string }[];
+}
+
+export interface MlParam { name: string; kind: string; default: number | null; min: number; max: number }
+export interface MlCatalog { tasks: string[]; models: { type: string; task: "classification" | "regression"; label: string; params: MlParam[] }[] }
+export interface MlDataset {
+  id: string; qualified_name: string; layer: string; rows: number | null; columns: { name: string; type: string }[];
+  current_version: number; versions: number[]; quality_score: number | null; eligible: boolean; reasons: string[];
+}
+export interface Experiment {
+  id: string; name: string; task: "classification" | "regression"; model_type: string; model_label: string;
+  dataset_id: string; dataset: string; dataset_version: number; target: string; features: string[];
+  split: { strategy: "random" | "time"; test_size: number; random_state?: number; stratify?: boolean; time_column?: string };
+  params: Record<string, number | null>; status: string; metrics: Record<string, unknown>;
+  feature_importance: { feature: string; importance: number }[]; artifact_location: string | null;
+  queued_at: string; started_at: string | null; finished_at: string | null; duration_ms: number | null;
+  error_message: string | null; attempt: number; registered: { name: string; version: number; stage: string }[]; logs?: LogLine[];
+}
+export interface RegisteredModel {
+  name: string; task: "classification" | "regression";
+  versions: {
+    id: string; version: number; stage: string; metrics: Record<string, number>; description: string | null; experiment_id: string;
+    model_label: string | null; dataset: string | null; dataset_version: number | null; created_by: string | null; created_at: string;
+    artifact_location: string;
+  }[];
+}
+
+export interface AiStatus {
+  reachable: boolean; url: string; model: string; model_available: boolean; error: string | null; readable_datasets: number;
+}
+export interface AiConversationItem { id: string; title: string; updated_at: string; created_at: string }
+export interface AiPayload {
+  kind?: "answer" | "unanswerable" | "error"; model?: string; ai_generated?: boolean;
+  interpretation?: string | null; premise_check?: string | null; plan?: string[]; considered?: string[];
+  sql?: string; sql_attempts?: { sql: string; error: string | null }[];
+  columns?: SqlColumn[]; rows?: unknown[][]; row_count?: number; truncated?: boolean;
+  chart?: { type: "bar" | "line"; x: string; y: string[] } | null;
+  datasets?: { id: string; qualified_name: string; version: number; last_updated_at: string | null; stale: boolean; quality_score: number | null }[];
+  findings?: string[]; caveats?: string[]; warnings?: string[];
+  comparisons?: { direction: "increase" | "decrease" | "flat"; text: string }[];
+  grounding?: { checked: number; verified: number; unverified: string[]; status: "verified" | "partial" | "none"; direction_conflicts?: string[] };
+  rewritten?: boolean; calls?: { step: string; ms: number }[];
+  follow_ups?: string[]; glossary?: string[];
+}
+export interface AiMessage {
+  id: string; role: "user" | "assistant"; content: string; payload: AiPayload; created_at: string;
+  feedback?: { rating: "up" | "down"; comment: string | null; at: string } | null;
+}
+
+// ── New features: pipeline automation, destinations, notifications ──────────
 export interface ParamDef { name: string; type: "string" | "integer" | "number" | "date" | "boolean"; default: unknown; description?: string }
 export interface AutomationSettings {
   schedule: { enabled: boolean; kind: "interval" | "daily" | "weekly" | "monthly" | "cron"; every_minutes: number; time: string; weekdays: number[]; day_of_month: number; cron: string };
@@ -528,7 +602,27 @@ export interface CalendarData {
 }
 
 // ── Analyst workspace ───────────────────────────────────────────────────────
+export type WidgetType = "kpi" | "bar" | "bar_stacked" | "bar_horizontal" | "line" | "area" | "area_stacked" | "pie" | "donut" | "scatter" | "heatmap" | "pivot" | "table";
+export interface Widget {
+  id: string; title: string; type: WidgetType; source: { saved_query_id?: string; sql?: string };
+  x: string | null; y: string[]; width: number; height: "sm" | "md" | "lg"; options: Record<string, unknown>;
+}
+export interface DashboardFilter { name: string; type: ParamDef["type"]; default: unknown; label: string }
+export interface DashboardDef {
+  id: string; title: string; description: string | null; owner_id: string | null; widgets: Widget[]; filters: DashboardFilter[];
+  shared: boolean; refresh_minutes: number | null; updated_at: string; created_at: string;
+}
+export interface DashboardItem extends Omit<DashboardDef, "widgets"> { widgets: number; owner: string | null }
+export interface WidgetData { columns: SqlColumn[]; rows: unknown[][]; row_count: number; truncated: boolean; error: string | null; duration_ms?: number; stale?: StaleDataset[] }
 export interface GlossaryTerm { id: string; name: string; definition: string; synonyms: string[]; links: { dataset: string; column?: string }[]; owner_id: string | null; updated_at: string }
+export interface SubscriptionItem {
+  id: string; kind: "report" | "alert"; title: string; owner_id: string; saved_query_id: string | null; saved_query: string | null;
+  dashboard_id: string | null; dashboard: string | null; schedule: AutomationSettings["schedule"]; schedule_text: string;
+  params: Record<string, unknown>; condition: { column?: string; op: string; value?: number; aggregate?: string } | null;
+  channels: { in_app: boolean; emails: string[]; format: "table" | "csv" | "both" }; enabled: boolean;
+  next_run_at: string | null; last_run_at: string | null; last_status: string | null; last_value: string | null; triggered: boolean;
+  history: { at: string; status: string; value?: string; detail?: string }[];
+}
 export interface ColumnProfile {
   name: string; type: string; nulls: number; null_pct: number; distinct: number; unique: boolean; description?: string | null;
   min?: unknown; max?: unknown; mean?: number | null; stddev?: number | null; median?: number | null;
@@ -547,6 +641,7 @@ export interface SearchResult {
   datasets: { id: string; qualified_name: string; layer: string; description: string | null; tags: string[]; rows: number | null; matched: string[]; columns: string[] }[];
   terms: GlossaryTerm[];
 }
+export interface AiStats { days: number; answers: number; by_kind: Record<string, number>; grounding: Record<string, number>; verified_share: number | null; feedback: { up: number; down: number }; avg_seconds: number | null }
 
 // ── Medallion: lineage and star schema ──
 export interface LineageRef { dataset_id: string; qualified_name: string; version: number }

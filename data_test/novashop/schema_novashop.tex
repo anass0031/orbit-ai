@@ -1,0 +1,31 @@
+% Schéma relationnel de la base de test NovaShop (8 tables).
+% À inclure avec \input{figures_semaine6/schema_novashop.tex} ; nécessite \usepackage{tikz} et \usetikzlibrary{shapes.multipart,positioning}.
+% PK = clé primaire, FK = clé étrangère ; « 1 --- n » : une ligne de la table côté 1 est liée à n lignes de l'autre table.
+\begin{tikzpicture}[
+  font=\scriptsize,
+  tbl/.style={rectangle split, rectangle split parts=2, draw=orbit!70, rounded corners=2pt, align=left,
+              rectangle split part fill={orbit!85,white}, inner sep=3pt, minimum width=3.3cm, text width=3.15cm},
+  rel/.style={draw=black!55, thick},
+  card/.style={font=\tiny\bfseries, text=orbit, fill=white, inner sep=1pt},
+]
+\newcommand{\pk}[1]{\textbf{#1} {\tiny\color{orange!80!black}PK}}
+\newcommand{\fk}[1]{\textit{#1} {\tiny\color{teal}FK}}
+\newcommand{\head}[2]{\textcolor{white}{\textbf{#1}}\hfill\textcolor{white}{\tiny #2}}
+
+\node[tbl] (cat) at (0,4.6) {\head{categories}{6}\nodepart{two}\pk{categorie\_id}\\nom\_categorie\\rayon};
+\node[tbl] (four) at (0,0) {\head{fournisseurs}{12}\nodepart{two}\pk{fournisseur\_id}\\nom\_fournisseur\\ville, pays\\email\_contact\\delai\_livraison\_jours};
+\node[tbl] (prod) at (4.6,2.3) {\head{produits}{40}\nodepart{two}\pk{produit\_id}\\sku, nom\_produit\\\fk{categorie\_id}\\\fk{fournisseur\_id}\\prix\_unitaire, cout\_achat\\date\_lancement, actif};
+\node[tbl] (lig) at (9.2,2.3) {\head{lignes\_commande}{6\,685}\nodepart{two}\pk{ligne\_id}\\\fk{commande\_id}\\\fk{produit\_id}\\quantite\\prix\_unitaire\\remise\_pct};
+\node[tbl] (cmd) at (13.8,2.3) {\head{commandes}{4\,030}\nodepart{two}\pk{commande\_id}\\\fk{client\_id}\\\fk{magasin\_id}\\date\_commande, canal\\statut, code\_promo\\ville\_livraison\\frais\_livraison};
+\node[tbl] (cli) at (18.4,4.9) {\head{clients}{612}\nodepart{two}\pk{client\_id}\\prenom, nom, genre\\email, telephone\\date\_naissance\\ville, segment\\date\_inscription};
+\node[tbl] (mag) at (18.4,0) {\head{magasins}{5}\nodepart{two}\pk{magasin\_id}\\nom\_magasin, ville\\type\_magasin\\date\_ouverture};
+\node[tbl] (pay) at (13.8,-2.6) {\head{paiements}{4\,075}\nodepart{two}\pk{paiement\_id}\\\fk{commande\_id}\\date\_paiement, moyen\\montant\\statut\_paiement};
+
+\draw[rel] (cat.east) -- node[card,pos=0.12]{1} node[card,pos=0.88]{n} (prod.west |- cat.east) -- (prod.north west);
+\draw[rel] (four.east) -- node[card,pos=0.12]{1} node[card,pos=0.88]{n} (prod.south west);
+\draw[rel] (prod.east) -- node[card,pos=0.12]{1} node[card,pos=0.88]{n} (lig.west);
+\draw[rel] (cmd.west) -- node[card,pos=0.12]{1} node[card,pos=0.88]{n} (lig.east);
+\draw[rel] (cli.west) -- node[card,pos=0.12]{1} node[card,pos=0.88]{n} (cmd.north east);
+\draw[rel] (mag.west) -- node[card,pos=0.12]{0..1} node[card,pos=0.88]{n} (cmd.south east);
+\draw[rel] (cmd.south) -- node[card,pos=0.2]{1} node[card,pos=0.8]{n} (pay.north);
+\end{tikzpicture}

@@ -16,6 +16,7 @@ logger = logging.getLogger("orbit.dispatch")
 HANDLERS: dict[str, str] = {
     "pipeline": "app.services.pipelines:execute_pipeline_run",
     "ingestion": "app.services.ingestion:execute_ingestion_run",
+    "experiment": "app.services.ml:execute_experiment",
 }
 
 

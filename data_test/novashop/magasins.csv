@@ -1,0 +1,6 @@
+magasin_id,nom_magasin,ville,type_magasin,date_ouverture
+1,NovaShop Casablanca Maarif,Casablanca,boutique,2023-03-15
+2,NovaShop Rabat Agdal,Rabat,boutique,2023-09-01
+3,NovaShop Marrakech Gueliz,Marrakech,boutique,2024-02-10
+4,Pop-up Tanger City Center,Tanger,pop-up,2025-06-01
+5,Entrepôt Casablanca Sud,Casablanca,entrepot,2022-11-20

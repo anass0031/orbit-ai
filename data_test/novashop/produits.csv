@@ -1,0 +1,41 @@
+produit_id,sku,nom_produit,categorie_id,fournisseur_id,prix_unitaire,cout_achat,date_lancement,actif
+1,NS-1001,Smartphone Nova X,1,4,3490.0,2305.5,2025-03-06,true
+2,NS-1002,Écouteurs sans fil,1,2,549.0,350.13,2024-08-23,true
+3,NS-1003,Montre connectée,1,2,1290.0,657.88,2024-09-20,true
+4,NS-1004,Enceinte Bluetooth,1,3,690.0,329.6,2023-04-11,true
+5,NS-1005,Powerbank 20000 mAh,1,2,249.0,112.77,2024-12-02,true
+6,NS-1006,Chargeur rapide,1,2,149.0,92.36,2023-08-04,true
+7,NS-1007,Tablette 10 pouces,1,2,2890.0,1482.22,2024-01-01,true
+8,NS-2008,PC portable 14 pouces,2,3,,4892.4,2024-06-09,true
+9,NS-2009,Souris sans fil,2,4,129.0,60.51,2023-12-15,true
+10,NS-2010,Clavier mécanique,2,2,590.0,347.72,2023-10-27,true
+11,NS-2011,Écran 27 pouces,2,3,2290.0,1292.39,2024-10-22,true
+12,NS-2012,Disque SSD 1 To,2,4,790.0,496.99,2023-11-13,true
+13,NS-2013,Webcam HD,2,2,349.0,231.02,2024-01-13,true
+14,NS-3014,T-shirt coton,3,11,129.0,72.92,2023-04-03,true
+15,NS-3015,Jean slim,3,11,399.0,268.42,2024-07-21,true
+16,NS-3016,Djellaba moderne,3,11,890.0,593.46,2024-03-11,true
+17,NS-3017,Sneakers,3,1,749.0,487.33,2024-09-06,true
+18,NS-3018,Sac à main cuir,3,11,590.0,324.23,2024-06-21,true
+19,NS-3019,Babouches cuir,3,11,249.0,164.62,2024-07-31,true
+20,NS-3020,Veste légère,3,11,690.0,398.98,2023-01-26,true
+21,NS-4021,Huile d'argan 100 ml,4,1,149.0,75.41,2023-05-13,true
+22,NS-4022,Savon noir,4,9,49.0,33.84,2024-06-19,true
+23,NS-4023,Crème hydratante,4,1,199.0,94.65,2024-09-29,true
+24,NS-4024,Parfum 50 ml,4,5,,391.58,2024-05-08,true
+25,NS-4025,Ghassoul,4,9,59.0,39.08,2023-05-05,true
+26,NS-4026,Eau de rose,4,1,79.0,49.39,2024-11-21,true
+27,NS-5027,Tajine céramique,5,8,189.0,118.81,2024-07-12,true
+28,NS-5028,Service à thé,5,8,459.0,270.79,2024-11-16,true
+29,NS-5029,Coussin berbère,5,8,159.0,93.34,2024-10-24,true
+30,NS-5030,Tapis 120x180,5,12,1490.0,930.63,2024-02-16,true
+31,NS-5031,Bouilloire électrique,5,8,299.0,149.69,2023-10-03,true
+32,NS-5032,Lampe en cuivre,5,6,390.0,178.73,2024-11-02,true
+33,NS-5033,Plaid laine,5,12,349.0,240.87,2024-06-19,true
+34,NS-6034,Miel de thym 500 g,99,5,149.0,80.46,2023-07-24,true
+35,NS-6035,Amlou 250 g,6,5,89.0,55.46,2024-04-22,true
+36,NS-6036,Dattes Mejhoul 1 kg,6,1,129.0,82.78,2024-05-24,true
+37,NS-6037,Safran 2 g,6,5,99.0,58.36,2023-02-04,true
+38,NS-6038,Huile d'olive 1 L,6,5,119.0,62.97,2023-04-11,true
+39,NS-6039,Thé vert 500 g,6,5,69.0,42.94,2024-06-11,false
+40,NS-6040,Épices ras el hanout,6,5,59.0,33.23,2023-07-07,true

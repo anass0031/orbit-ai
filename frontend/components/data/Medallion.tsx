@@ -15,7 +15,7 @@ export function KeyPicker({ ds, value, onChange }: { ds: Dataset; value: string[
   return (
     <div className="max-h-44 overflow-y-auto rounded-lg bg-orbit-bg border border-orbit-border p-2 space-y-1">
       {ds.schema.filter((c) => !c.name.startsWith("_")).map((c) => (
-        <label key={c.name} className="flex items-center gap-2 text-[11px] font-mono text-white">
+        <label key={c.name} className="flex items-center gap-2 text-[11px] font-mono text-orbit-text">
           <input type="checkbox" checked={value.includes(c.name)} onChange={(e) => onChange(e.target.checked ? [...value, c.name] : value.filter((x) => x !== c.name))} />
           {c.name} <span className="text-orbit-subtle">{c.type}</span>
         </label>
@@ -55,7 +55,7 @@ export function BronzeToSilverButton({ ds }: { ds: Dataset }) {
 }
 
 function DatasetLink({ id, name, version }: { id: string; name: string; version: number }) {
-  return <Link href={`/datasets/${id}`} className="block font-mono text-xs text-white hover:text-orbit-purpleLight py-1">{name} <span className="text-orbit-subtle">v{version}</span></Link>;
+  return <Link href={`/datasets/${id}`} className="block font-mono text-xs text-orbit-text hover:text-orbit-purpleLight py-1">{name} <span className="text-orbit-subtle">v{version}</span></Link>;
 }
 
 export function LineagePanel({ ds, version }: { ds: Dataset; version: number }) {
@@ -93,13 +93,13 @@ export function ModelPanel({ ds }: { ds: Dataset }) {
     <Card>
       <CardHeader title={<span className="flex items-center gap-2"><Boxes className="w-4 h-4 text-orbit-cyan" />Data model</span>}
         subtitle={data.role ? "Place of this table in the star schema" : "This dataset has no role in the star schema"} right={data.role ? <Badge tone="cyan">{data.role}</Badge> : undefined} />
-      {data.primary_key.length > 0 && <div className="text-xs text-orbit-muted mb-3">Primary key: <span className="font-mono text-white">{data.primary_key.join(", ")}</span></div>}
+      {data.primary_key.length > 0 && <div className="text-xs text-orbit-muted mb-3">Primary key: <span className="font-mono text-orbit-text">{data.primary_key.join(", ")}</span></div>}
       {data.relationships.length > 0 && (
         <table className="orbit-table w-full">
           <thead><tr><th>Foreign key</th><th>Dimension</th><th>Dimension key</th></tr></thead>
           <tbody>{data.relationships.map((r) => (
             <tr key={r.column}><td className="font-mono">{r.column}</td>
-              <td>{r.dimension_id ? <Link className="font-mono text-white hover:text-orbit-purpleLight" href={`/datasets/${r.dimension_id}`}>{r.dimension}</Link> : <span className="font-mono">{r.dimension}</span>}</td>
+              <td>{r.dimension_id ? <Link className="font-mono text-orbit-text hover:text-orbit-purpleLight" href={`/datasets/${r.dimension_id}`}>{r.dimension}</Link> : <span className="font-mono">{r.dimension}</span>}</td>
               <td className="font-mono">{r.key ?? "—"}</td></tr>
           ))}</tbody>
         </table>
@@ -107,7 +107,7 @@ export function ModelPanel({ ds }: { ds: Dataset }) {
       {data.used_by.length > 0 && (
         <div className="mt-2">
           <div className="orbit-label mb-1">Facts using this dimension</div>
-          {data.used_by.map((f) => <Link key={f.fact_id + f.column} href={`/datasets/${f.fact_id}`} className="block font-mono text-xs text-white hover:text-orbit-purpleLight py-1">{f.fact} <span className="text-orbit-subtle">by {f.column}</span></Link>)}
+          {data.used_by.map((f) => <Link key={f.fact_id + f.column} href={`/datasets/${f.fact_id}`} className="block font-mono text-xs text-orbit-text hover:text-orbit-purpleLight py-1">{f.fact} <span className="text-orbit-subtle">by {f.column}</span></Link>)}
         </div>
       )}
     </Card>

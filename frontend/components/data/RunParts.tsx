@@ -38,14 +38,14 @@ export function ScoreRing({ score, size = 72, label }: { score: number | null | 
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   const value = score ?? 0;
-  const color = score === null || score === undefined ? "#334155" : value >= 95 ? "#20C997" : value >= 80 ? "#F59E0B" : "#EF4444";
+  const color = score === null || score === undefined ? "rgb(var(--orbit-border-strong))" : value >= 95 ? "#20C997" : value >= 80 ? "#F59E0B" : "#EF4444";
   return (
     <div className="flex flex-col items-center gap-1">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Quality score ${score ?? "not computed"}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1E293B" strokeWidth={6} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(var(--orbit-border))" strokeWidth={6} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={6} strokeLinecap="round"
           strokeDasharray={`${(c * value) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fill="#F8FAFC" fontSize={size / 4.2} fontWeight={700}>
+        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fill="rgb(var(--orbit-text))" fontSize={size / 4.2} fontWeight={700}>
           {score === null || score === undefined ? "—" : Math.round(value)}
         </text>
       </svg>

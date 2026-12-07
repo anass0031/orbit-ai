@@ -6,7 +6,17 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from tests.conftest import bronze, cleaned, run_pipeline
-from tests.test_gold_models import CATEGORIES, CUSTOMERS, FLAT, ITEMS, LOOKUP, ORDERS, PAYMENTS, PRODUCTS, analysis, generate, gold, shop, silver
+from tests.test_gold_models import (
+    CUSTOMERS,
+    FLAT,
+    LOOKUP,
+    ORDERS,
+    analysis,
+    generate,
+    gold,
+    shop,
+    silver,
+)
 
 API = "/api/v1"
 
@@ -613,7 +623,9 @@ def test_74_new_and_updated_records(client, engineer):
 def test_75_idempotent_processing(client, engineer):
     b = bronze(client, engineer, "idem", "id,v\n1,a\n2,b\n")
     run = to_silver(client, engineer, "idem", b["id"], ["id"])
-    content = lambda: sorted((r["id"], r["v"]) for r in rows(client, engineer, "silver", "idem_s"))
+    def content():
+        return sorted((r["id"], r["v"]) for r in rows(client, engineer, "silver", "idem_s"))
+
     first = content()
     assert rerun(client, engineer, run["pipeline_id"])["status"] == "succeeded"
     assert content() == first

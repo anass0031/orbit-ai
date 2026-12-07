@@ -72,12 +72,12 @@ function UploadCard() {
         <UploadCloud className="w-8 h-8 text-orbit-purple mb-2" />
         {file ? (
           <>
-            <div className="text-sm font-semibold text-white">{file.name}</div>
+            <div className="text-sm font-semibold text-orbit-text">{file.name}</div>
             <div className="text-xs text-orbit-muted">{bytes(file.size)} · click to choose another file</div>
           </>
         ) : (
           <>
-            <div className="text-sm font-semibold text-white">Drop a file here or click to browse</div>
+            <div className="text-sm font-semibold text-orbit-text">Drop a file here or click to browse</div>
             <div className="text-xs text-orbit-muted mt-1">CSV / TSV, Excel (.xlsx), JSON, JSON Lines, XML, YAML or Parquet</div>
           </>
         )}
@@ -96,7 +96,7 @@ function UploadCard() {
             </select>
           </Field>
           <Field label="Header">
-            <label className="flex items-center gap-2 text-xs text-white py-2">
+            <label className="flex items-center gap-2 text-xs text-orbit-text py-2">
               <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} />
               First row contains column names
             </label>
@@ -142,7 +142,7 @@ function BatchCard() {
       <div className="flex flex-wrap items-center gap-3">
         <Button icon={UploadCloud} onClick={() => input.current?.click()}>{files.length ? `${files.length} file(s) selected` : "Choose files"}</Button>
         <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); setResult(null); }} />
-        <label className="flex items-center gap-2 text-xs text-white"><input type="checkbox" checked={combine} onChange={(e) => setCombine(e.target.checked)} />Combine into one dataset</label>
+        <label className="flex items-center gap-2 text-xs text-orbit-text"><input type="checkbox" checked={combine} onChange={(e) => setCombine(e.target.checked)} />Combine into one dataset</label>
         {combine && <input className="orbit-input !w-56" placeholder="dataset_name" value={name} onChange={(e) => setName(e.target.value)} />}
         <Button variant="primary" icon={FileUp} loading={busy} disabled={!files.length || (combine && !name.trim())} onClick={submit}>Load into Bronze</Button>
       </div>
@@ -188,7 +188,7 @@ export default function ImportsPage() {
                 {data.items.map((i) => (
                   <tr key={i.id}>
                     <td>
-                      <Link href={`/imports/${i.id}`} className="text-white hover:text-orbit-purpleLight font-medium">{i.filename}</Link>
+                      <Link href={`/imports/${i.id}`} className="text-orbit-text hover:text-orbit-purpleLight font-medium">{i.filename}</Link>
                       {i.status === "failed" && <div className="text-[11px] text-orbit-redLight truncate max-w-md">{i.error_message}</div>}
                     </td>
                     <td><Badge>{i.file_format.toUpperCase()}</Badge></td>

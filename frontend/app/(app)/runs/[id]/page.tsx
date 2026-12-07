@@ -19,7 +19,7 @@ function DatasetList({ items }: { items: DatasetRef[] }) {
     <ul className="space-y-1.5">
       {items.map((d) => (
         <li key={d.dataset_id + d.version} className="flex justify-between text-xs">
-          <Link href={`/datasets/${d.dataset_id}`} className="font-mono text-white hover:text-orbit-purpleLight">{d.qualified_name} v{d.version}</Link>
+          <Link href={`/datasets/${d.dataset_id}`} className="font-mono text-orbit-text hover:text-orbit-purpleLight">{d.qualified_name} v{d.version}</Link>
           <span className="font-mono text-orbit-muted">{compact(d.rows)} rows</span>
         </li>
       ))}
@@ -55,13 +55,25 @@ function Artifacts({ runId, items }: { runId: string; items: RunArtifact[] }) {
         return (
           <div key={a.node_id + i} className="p-3 rounded-lg bg-orbit-bg border border-orbit-border">
             <div className="flex items-center gap-2 text-xs">
-              <StatusPill status={a.status} /><span className="text-white font-semibold">{a.label}</span>
+              <StatusPill status={a.status} /><span className="text-orbit-text font-semibold">{a.label}</span>
               <span className="font-mono text-[10px] text-orbit-subtle">{a.type}</span>
               {a.type === "export_file" && a.status === "succeeded" && (
                 <Button size="sm" icon={Download} className="ml-auto" onClick={() => download(i, String(det.filename))}>{String(det.filename)}</Button>
               )}
             </div>
             <div className="text-[11px] text-orbit-muted mt-1">{a.message}</div>
+            {a.type === "ai_summary" && typeof det.summary === "string" && (
+              <div className="mt-2 text-xs text-orbit-text space-y-1">
+                <p>{det.summary}</p>
+                {(det.key_points as string[] | undefined)?.map((k) => <div key={k}>• {k}</div>)}
+                <Badge tone={(det.grounding as { status?: string })?.status === "partial" ? "amber" : "green"} className="text-[10px]">
+                  AI-generated · {(det.grounding as { verified?: number; checked?: number })?.verified}/{(det.grounding as { checked?: number })?.checked} numbers verified
+                </Badge>
+              </div>
+            )}
+            {a.type === "ml_train" && det.metric !== undefined && (
+              <div className="text-[11px] text-orbit-muted mt-1 font-mono">{String(det.metric)}: new {String(det.new)} · current {String(det.current ?? "—")} · baseline {String(det.baseline ?? "—")}</div>
+            )}
           </div>
         );
       })}
@@ -104,7 +116,7 @@ export default function RunDetailPage() {
 
   return (
     <PageContainer>
-      <Link href="/runs" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-white">
+      <Link href="/runs" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-orbit-text">
         <ArrowLeft className="w-3.5 h-3.5" /> All runs
       </Link>
 
@@ -113,7 +125,7 @@ export default function RunDetailPage() {
           <div>
             <div className="flex items-center gap-2">
               <GitBranch className="w-4 h-4 text-orbit-purple" />
-              <Link href={`/pipelines/${run.pipeline_id}`} className="text-base font-bold text-white hover:text-orbit-purpleLight">{run.pipeline_name}</Link>
+              <Link href={`/pipelines/${run.pipeline_id}`} className="text-base font-bold text-orbit-text hover:text-orbit-purpleLight">{run.pipeline_name}</Link>
               <Badge>v{run.pipeline_version}</Badge>
               <StatusPill status={run.status} />
               {run.attempt > 1 && <Badge tone="amber">attempt {run.attempt}</Badge>}
@@ -153,7 +165,7 @@ export default function RunDetailPage() {
                 const st = run.node_status[n.id] || { status: "pending" };
                 return (
                   <tr key={n.id}>
-                    <td className="text-white">{n.label}</td>
+                    <td className="text-orbit-text">{n.label}</td>
                     <td className="font-mono text-[11px] text-orbit-muted">{n.type}</td>
                     <td><StatusPill status={st.status} /></td>
                     <td className="text-right font-mono">{compact(st.rows)}</td>
@@ -183,7 +195,7 @@ export default function RunDetailPage() {
 
       {(run.artifacts?.length ?? 0) > 0 && (
         <Card>
-          <CardHeader title="Deliveries" subtitle="Files, databases, APIs, Kafka and e-mails sent after the datasets were written" />
+          <CardHeader title="Deliveries" subtitle="Files, databases, APIs, Kafka, e-mails, ML and AI steps executed after the datasets were written" />
           <Artifacts runId={run.id} items={run.artifacts!} />
         </Card>
       )}

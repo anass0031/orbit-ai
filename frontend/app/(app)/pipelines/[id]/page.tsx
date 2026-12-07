@@ -17,6 +17,7 @@ import { NODE_META, TERMINAL_TYPES, defaultConfig, nodeTypes, type Category, typ
 import { Button, ConfirmModal, DataTable, ErrorState, InlineAlert, LoadingState, Modal, StatusPill, cn } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
 import { ago, duration } from "@/lib/format";
 import { useToast } from "@/lib/toast";
 import type { AutomationInfo, ColumnSchema, Dataset, RunDetail } from "@/lib/types";
@@ -31,7 +32,7 @@ interface Issue { node_id: string | null; field: string | null; message: string;
 interface Validation { valid: boolean; issues: Issue[]; node_schemas: Record<string, ColumnSchema[]> }
 interface PreviewResult { columns: string[]; rows: Record<string, unknown>[]; note?: string; rows_in_sample?: number }
 
-const LIBRARY: { category: Category; items: NodeType[] }[] = (["SOURCES", "TRANSFORM", "QUALITY", "DESTINATIONS"] as Category[])
+const LIBRARY: { category: Category; items: NodeType[] }[] = (["SOURCES", "TRANSFORM", "QUALITY", "ML & AI", "DESTINATIONS"] as Category[])
   .map((category) => ({ category, items: (Object.keys(NODE_META) as NodeType[]).filter((t) => NODE_META[t].category === category) }));
 
 const toFlow = (g: Graph): { nodes: Node<PNodeData>[]; edges: Edge[] } => ({
@@ -61,6 +62,8 @@ function subtitleFor(n: { type: NodeType; config: Record<string, unknown> }, dat
     case "kafka_output": return String(c.topic || "topic…");
     case "rest_output": return String(c.url || c.path || "endpoint…").replace(/^https?:\/\//, "").slice(0, 28);
     case "database_output": return c.table ? `${c.table} · ${c.mode || "insert"}` : "choose a table";
+    case "ml_scoring": return c.model_name ? `${c.model_name} (${c.stage || "production"})` : "choose a model";
+    case "ml_train": return c.model_name ? `→ ${c.model_name}` : "choose a template";
     case "sort_limit": return c.limit ? `top ${c.limit}` : "sort";
     case "scd2": return c.target_name ? `history of ${c.target_name}` : "history";
     default: return NODE_META[n.type]?.label || n.type;
@@ -71,6 +74,7 @@ function Editor() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { can } = useAuth();
+  const { theme } = useTheme();
   const notify = useToast();
   const flow = useReactFlow();
   const readOnly = !can("pipelines.write");
@@ -176,7 +180,7 @@ function Editor() {
     const sel = nodes.find((n) => n.id === selectedId);
     const pos = sel ? { x: sel.position.x + 240, y: sel.position.y } : flow.screenToFlowPosition({ x: window.innerWidth / 2 - 100, y: window.innerHeight / 2 - 60 });
     setNodes((ns) => [...ns, { id: nid, type: "pipeline", position: pos, data: { type, label: NODE_META[type].label, config: defaultConfig(type) } }]);
-    const canFeed = sel && !TERMINAL_TYPES.includes(sel.data.type) && (sel.data.type !== "output" || type === "warehouse_publish") && NODE_META[type].category !== "SOURCES";
+    const canFeed = sel && !TERMINAL_TYPES.includes(sel.data.type) && !(sel.data.type === "output" && type !== "ml_train" && type !== "warehouse_publish") && NODE_META[type].category !== "SOURCES";
     if (sel && canFeed) setEdges((es) => [...es, { id: `e_${Date.now().toString(36)}`, source: sel.id, target: nid, ...(sel.data.type === "branch" ? { sourceHandle: "true" } : {}) }]);
     setSelectedId(nid);
   };
@@ -290,8 +294,8 @@ function Editor() {
     <div className="flex flex-col h-[calc(100vh-70px)] select-none">
       <div className="h-12 px-6 border-b border-orbit-border bg-orbit-bg flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <Link href="/pipelines" className="text-orbit-muted hover:text-white"><ChevronLeft className="w-4 h-4" /></Link>
-          <span className="text-sm font-semibold text-white truncate">{pipeline.name}</span>
+          <Link href="/pipelines" className="text-orbit-muted hover:text-orbit-text"><ChevronLeft className="w-4 h-4" /></Link>
+          <span className="text-sm font-semibold text-orbit-text truncate">{pipeline.name}</span>
           <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border",
             stateLabel === "Running" ? "bg-orbit-purple/20 text-orbit-purpleLight border-orbit-purple/40 animate-pulse"
               : stateLabel === "Draft" ? "bg-orbit-amber/15 text-orbit-amber border-orbit-amber/30" : "bg-orbit-green/15 text-orbit-green border-orbit-green/30")}>• {stateLabel}</span>
@@ -306,11 +310,11 @@ function Editor() {
         </div>
         <div className="flex items-center gap-2">
           {run && (
-            <button onClick={() => setShowLogs((s) => !s)} className="text-xs text-orbit-muted hover:text-white flex items-center gap-1.5">
+            <button onClick={() => setShowLogs((s) => !s)} className="text-xs text-orbit-muted hover:text-orbit-text flex items-center gap-1.5">
               <History className="w-3.5 h-3.5" />Run {run.id.slice(0, 6)} <StatusPill status={run.status} />
             </button>
           )}
-          <button onClick={() => setAutoOpen(true)} className="text-xs text-orbit-muted hover:text-white flex items-center gap-1.5" title="Schedule, triggers, retry, notifications, parameters">
+          <button onClick={() => setAutoOpen(true)} className="text-xs text-orbit-muted hover:text-orbit-text flex items-center gap-1.5" title="Schedule, triggers, retry, notifications, parameters">
             <CalendarClock className="w-3.5 h-3.5" />{automation ? automation.schedule_text : "Automation"}
             {automation?.next_run_at && <span className="text-orbit-subtle">· next {ago(automation.next_run_at)}</span>}
           </button>
@@ -340,7 +344,7 @@ function Editor() {
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-orbit-subtle absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input value={libSearch} onChange={(e) => setLibSearch(e.target.value)} placeholder="Search nodes"
-              className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-orbit-card border border-orbit-border text-xs text-white placeholder-orbit-subtle focus:outline-none" />
+              className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-orbit-card border border-orbit-border text-xs text-orbit-text placeholder-orbit-subtle focus:outline-none" />
           </div>
           {LIBRARY.map((sec) => (
             <div key={sec.category} className="space-y-1.5">
@@ -349,9 +353,9 @@ function Editor() {
                 const Icon = NODE_META[t].icon;
                 return (
                   <button key={t} disabled={readOnly} onClick={() => addNode(t)} title={NODE_META[t].help}
-                    className="w-full px-2.5 py-2 rounded-lg bg-orbit-card/60 hover:bg-orbit-card border border-transparent hover:border-orbit-border flex items-center justify-between text-xs text-[#E2E8F0] transition group disabled:opacity-40">
+                    className="w-full px-2.5 py-2 rounded-lg bg-orbit-card/60 hover:bg-orbit-card border border-transparent hover:border-orbit-border flex items-center justify-between text-xs text-orbit-text transition group disabled:opacity-40">
                     <span className="flex items-center gap-2"><Icon className="w-3.5 h-3.5 text-orbit-muted group-hover:text-orbit-purple" />{NODE_META[t].label}</span>
-                    <Plus className="w-3 h-3 text-orbit-subtle group-hover:text-white" />
+                    <Plus className="w-3 h-3 text-orbit-subtle group-hover:text-orbit-text" />
                   </button>
                 );
               })}
@@ -368,26 +372,26 @@ function Editor() {
             onNodesChange={readOnly ? undefined : onNodesChange} onEdgesChange={readOnly ? undefined : onEdgesChange} onConnect={readOnly ? undefined : onConnect}
             onNodeClick={(_, n) => setSelectedId(n.id)} onPaneClick={() => setSelectedId(null)}
             nodesDraggable={!readOnly} nodesConnectable={!readOnly} deleteKeyCode={readOnly ? null : ["Delete"]}
-            fitView fitViewOptions={{ padding: 0.25, maxZoom: 1 }} proOptions={{ hideAttribution: true }} colorMode="dark" minZoom={0.3}
+            fitView fitViewOptions={{ padding: 0.25, maxZoom: 1 }} proOptions={{ hideAttribution: true }} colorMode={theme} minZoom={0.3}
           >
             <Background color="transparent" />
             <Controls position="bottom-left" showInteractive={false} />
           </ReactFlow>
           {nodes.length === 0 && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="text-center text-xs text-orbit-muted">Add a <b className="text-white">Dataset input</b> from the library to start.</div>
+              <div className="text-center text-xs text-orbit-muted">Add a <b className="text-orbit-text">Dataset input</b> from the library to start.</div>
             </div>
           )}
           {showLogs && run && (
             <div className="absolute bottom-0 left-0 right-0 max-h-[45%] bg-orbit-panel/95 backdrop-blur border-t border-orbit-border p-3 flex flex-col gap-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-2 text-white">
+                <span className="flex items-center gap-2 text-orbit-text">
                   Run {run.id.slice(0, 8)} · version {run.pipeline_version} · attempt {run.attempt} <StatusPill status={run.status} />
                   <span className="text-orbit-muted">{duration(run.duration_ms)}</span>
                 </span>
                 <span className="flex items-center gap-3">
-                  <Link href={`/runs/${run.id}`} className="text-orbit-purpleLight hover:text-white">Open run details</Link>
-                  <button onClick={() => setShowLogs(false)} className="text-orbit-muted hover:text-white" aria-label="Close"><X className="w-3.5 h-3.5" /></button>
+                  <Link href={`/runs/${run.id}`} className="text-orbit-purpleLight hover:text-orbit-text">Open run details</Link>
+                  <button onClick={() => setShowLogs(false)} className="text-orbit-muted hover:text-orbit-text" aria-label="Close"><X className="w-3.5 h-3.5" /></button>
                 </span>
               </div>
               {run.error_message && <InlineAlert tone="red">{run.error_class}: {run.error_message}</InlineAlert>}
@@ -402,11 +406,11 @@ function Editor() {
               <div className="min-w-0">
                 <div className="orbit-label">SELECTED NODE · {NODE_META[selected.data.type].label}</div>
                 <input value={selected.data.label} disabled={readOnly} onChange={(e) => updateSelected({ label: e.target.value })}
-                  className="w-full text-sm font-bold text-white bg-transparent focus:outline-none border-b border-transparent focus:border-orbit-purple mt-0.5" />
+                  className="w-full text-sm font-bold text-orbit-text bg-transparent focus:outline-none border-b border-transparent focus:border-orbit-purple mt-0.5" />
               </div>
               {!readOnly && (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button onClick={duplicateSelected} title="Duplicate node" className="p-1.5 rounded hover:bg-orbit-card text-orbit-muted hover:text-white"><Copy className="w-3.5 h-3.5" /></button>
+                  <button onClick={duplicateSelected} title="Duplicate node" className="p-1.5 rounded hover:bg-orbit-card text-orbit-muted hover:text-orbit-text"><Copy className="w-3.5 h-3.5" /></button>
                   <button onClick={deleteSelected} title="Delete node" className="p-1.5 rounded hover:bg-orbit-card text-orbit-muted hover:text-orbit-redLight"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               )}
@@ -423,7 +427,7 @@ function Editor() {
                 <div className="space-y-1.5">
                   {validation!.node_schemas[selected.id].map((c) => (
                     <div key={c.name} className="flex items-center gap-2 text-xs font-mono">
-                      <Check className="w-3.5 h-3.5 text-orbit-green shrink-0" /><span className="text-white truncate">{c.name}</span>
+                      <Check className="w-3.5 h-3.5 text-orbit-green shrink-0" /><span className="text-orbit-text truncate">{c.name}</span>
                       <span className="text-orbit-subtle truncate">{c.type.toLowerCase()}</span>
                     </div>
                   ))}
@@ -435,7 +439,7 @@ function Editor() {
                 <div className="orbit-label">LAST RUN ASSERTIONS</div>
                 {run.node_status[selected.id].quality!.map((q) => (
                   <div key={q.name} className="text-[11px] flex justify-between gap-2">
-                    <span className="text-white truncate">{q.name}</span>
+                    <span className="text-orbit-text truncate">{q.name}</span>
                     <span className={q.passed ? "text-orbit-green" : "text-orbit-redLight"}>{q.passed ? "passed" : `${q.failed}/${q.total} failed`}</span>
                   </div>
                 ))}

@@ -1,11 +1,13 @@
 "use client";
 
-import { AlertTriangle, Cable, CalendarClock, CheckCircle2, Database, DownloadCloud, GitBranch, Layers, Radio, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle, BrainCircuit, Cable, CalendarClock, CheckCircle2, Database, DownloadCloud, FileUp, GitBranch, Layers, Radio, ShieldCheck, Sparkles, Terminal,
+} from "lucide-react";
 import Link from "next/link";
 import useSWR from "swr";
 import { ScoreBar, ScoreRing } from "@/components/data/RunParts";
 import { RunsChart } from "@/components/data/RunsChart";
-import { Badge, Card, CardHeader, ErrorState, Kpi, LoadingState, PageContainer, StatusPill, cn } from "@/components/ui";
+import { Badge, Card, CardHeader, DataTable, ErrorState, Kpi, LoadingState, PageContainer, StatusPill, cn } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { ago, bytes, compact, duration, pct } from "@/lib/format";
 import type { Dashboard, Health } from "@/lib/types";
@@ -35,7 +37,7 @@ export default function DashboardPage() {
   return (
     <PageContainer>
       <div className="text-sm text-orbit-muted">
-        Welcome, <span className="text-white font-semibold">{me?.user.full_name}</span> — signed in as <Badge tone="purple">{me?.role_label}</Badge>
+        Welcome, <span className="text-orbit-text font-semibold">{me?.user.full_name}</span> — signed in as <Badge tone="purple">{me?.role_label}</Badge>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -62,20 +64,47 @@ export default function DashboardPage() {
           sub={d.streaming.sampler.running ? `${stream.produced_per_s ?? 0} msg/s in · ${stream.consumed_per_s ?? 0} msg/s out` : "stream tick not running"} />
       </div>
 
-      {!!d.automation?.automated && (
-        <Card>
-          <CardHeader title={<span className="flex items-center gap-2"><CalendarClock className="w-4 h-4 text-orbit-purple" />Automated pipelines</span>}
-            subtitle={`${d.automation.automated} automated · ${d.automation.scheduled} on a schedule`}
-            right={<Link href="/calendar" className="text-xs text-orbit-purpleLight hover:underline">Calendar</Link>} />
-          <div className="space-y-2">
-            {d.automation.next.map((x) => (
-              <Link key={x.id} href={`/pipelines/${x.id}`} className="block text-xs hover:bg-white/[0.03] rounded p-1">
-                <div className="flex items-center justify-between gap-2"><span className="text-white truncate">{x.name}</span>{x.last_run_status && <StatusPill status={x.last_run_status} />}</div>
-                <div className="text-[11px] text-orbit-muted">{x.triggers.join(" · ")}{x.next_run_at ? ` · next ${new Date(x.next_run_at).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}</div>
-              </Link>
-            ))}
-          </div>
-        </Card>
+      {d.analytics && (
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <Kpi label="SQL Studio (7 days)" icon={Terminal} value={compact(d.analytics.sql_queries_7d)} sub={`queries run · ${d.analytics.saved_queries} saved`} />
+          <Kpi label="ML experiments" icon={BrainCircuit} value={compact(d.analytics.experiments)}
+            sub={`${d.analytics.models} registered model(s) · ${d.analytics.models_in_production} in production`} />
+          <Kpi label="AI analyst (7 days)" icon={Sparkles} value={compact(d.analytics.ai_questions_7d)} sub="questions asked" />
+        </div>
+      )}
+
+      {(d.automation?.automated || (d.refreshed_queries?.length ?? 0) > 0) && (
+        <div className="grid lg:grid-cols-3 gap-4">
+          <Card>
+            <CardHeader title={<span className="flex items-center gap-2"><CalendarClock className="w-4 h-4 text-orbit-purple" />Automated pipelines</span>}
+              subtitle={d.automation ? `${d.automation.automated} automated · ${d.automation.scheduled} on a schedule` : undefined}
+              right={<Link href="/calendar" className="text-xs text-orbit-purpleLight hover:underline">Calendar</Link>} />
+            <div className="space-y-2">
+              {(d.automation?.next || []).map((x) => (
+                <Link key={x.id} href={`/pipelines/${x.id}`} className="block text-xs hover:bg-orbit-overlay/[0.03] rounded p-1">
+                  <div className="flex items-center justify-between gap-2"><span className="text-orbit-text truncate">{x.name}</span>{x.last_run_status && <StatusPill status={x.last_run_status} />}</div>
+                  <div className="text-[11px] text-orbit-muted">{x.triggers.join(" · ")}{x.next_run_at ? ` · next ${new Date(x.next_run_at).toISOString().slice(0, 16).replace("T", " ")} UTC` : ""}</div>
+                </Link>
+              ))}
+              {!d.automation?.automated && <div className="text-[11px] text-orbit-subtle">No automated pipeline yet (Pipeline → Automation).</div>}
+            </div>
+          </Card>
+          <Card className="lg:col-span-2">
+            <CardHeader title={<span className="flex items-center gap-2"><FileUp className="w-4 h-4 text-orbit-cyan" />Reports refreshed by pipelines</span>}
+              subtitle="Saved SQL Studio queries re-run by a “Refresh saved query” step" />
+            {(d.refreshed_queries || []).length === 0 ? <div className="text-[11px] text-orbit-subtle">None yet.</div> : (
+              <div className="grid md:grid-cols-2 gap-3">
+                {d.refreshed_queries!.map((q) => (
+                  <div key={q.id}>
+                    <div className="text-xs text-orbit-text font-semibold">{q.title}</div>
+                    <div className="text-[10px] text-orbit-subtle mb-1">by {q.refreshed_by} · {ago(q.refreshed_at)} · {q.row_count} row(s)</div>
+                    <DataTable columns={q.columns.map((c) => c.name)} rows={q.rows} maxHeight="160px" />
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
       )}
 
       <div className="grid lg:grid-cols-3 gap-4">
@@ -125,19 +154,19 @@ export default function DashboardPage() {
           ) : (
             <ul className="space-y-2 text-xs">
               {att.recurring_failures.map((r) => (
-                <li key={r.pipeline_id}><Link href={`/runs/${r.last_run_id}`} className="text-white hover:text-orbit-purpleLight">{r.name}</Link>
+                <li key={r.pipeline_id}><Link href={`/runs/${r.last_run_id}`} className="text-orbit-text hover:text-orbit-purpleLight">{r.name}</Link>
                   <span className="text-orbit-redLight"> failed {r.streak}× in a row</span></li>
               ))}
               {att.stuck_runs.map((r) => (
-                <li key={r.id}><Link href={`/runs/${r.id}`} className="text-white hover:text-orbit-purpleLight">{r.pipeline_name}</Link>
+                <li key={r.id}><Link href={`/runs/${r.id}`} className="text-orbit-text hover:text-orbit-purpleLight">{r.pipeline_name}</Link>
                   <span className="text-orbit-amber"> {r.reason}</span></li>
               ))}
               {att.failing_ingestion_jobs.map((j) => (
-                <li key={j.job_id}><Link href={`/ingestion/runs/${j.last_run_id}`} className="text-white hover:text-orbit-purpleLight">{j.name}</Link>
+                <li key={j.job_id}><Link href={`/ingestion/runs/${j.last_run_id}`} className="text-orbit-text hover:text-orbit-purpleLight">{j.name}</Link>
                   <span className="text-orbit-redLight"> ingestion failed {j.streak}× in a row</span></li>
               ))}
               {att.low_quality_datasets.map((x) => (
-                <li key={x.id}><Link href={`/quality?tab=rules&dataset=${x.id}`} className="font-mono text-white hover:text-orbit-purpleLight">{x.qualified_name}</Link>
+                <li key={x.id}><Link href={`/quality?tab=rules&dataset=${x.id}`} className="font-mono text-orbit-text hover:text-orbit-purpleLight">{x.qualified_name}</Link>
                   <span className="text-orbit-amber"> quality score {x.quality_score} (&lt; {att.low_score_threshold})</span></li>
               ))}
             </ul>
@@ -159,7 +188,7 @@ export default function DashboardPage() {
             <ul className="space-y-2">
               {d.recent_issues.map((i) => (
                 <li key={i.id} className="flex items-start justify-between gap-2 text-xs">
-                  <span className="text-white">{i.title}</span>
+                  <span className="text-orbit-text">{i.title}</span>
                   <Badge tone={i.severity === "high" ? "red" : i.severity === "medium" ? "amber" : "gray"}>{i.severity}</Badge>
                 </li>
               ))}
@@ -176,7 +205,7 @@ export default function DashboardPage() {
             <tbody>
               {d.recent_runs.map((r) => (
                 <tr key={r.id}>
-                  <td><Link href={`/runs/${r.id}`} className="text-white hover:text-orbit-purpleLight">{r.pipeline_name}</Link> <span className="text-orbit-subtle font-mono text-[11px]">v{r.pipeline_version}</span></td>
+                  <td><Link href={`/runs/${r.id}`} className="text-orbit-text hover:text-orbit-purpleLight">{r.pipeline_name}</Link> <span className="text-orbit-subtle font-mono text-[11px]">v{r.pipeline_version}</span></td>
                   <td><StatusPill status={r.status} /></td>
                   <td className="text-orbit-muted">{ago(r.started_at || r.queued_at)}</td>
                   <td className="font-mono">{duration(r.duration_ms)}</td>

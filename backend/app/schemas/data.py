@@ -1,6 +1,5 @@
-from typing import Literal
-
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -47,6 +46,7 @@ class IngestIn(BaseModel):
     dataset_name: str = Field(min_length=1, max_length=63)
     description: str | None = Field(default=None, max_length=1000)
     mode: Literal["replace", "append"] = "replace"
+    domain_id: str | None = Field(default=None, max_length=32)  # domain of a new Bronze dataset (kept if it already has one)
 
 
 class DatasetVersionOut(ORM):
@@ -78,6 +78,8 @@ class DatasetOut(ORM):
     created_at: datetime
     last_updated_at: datetime | None = None
     quality_score: float | None = None
+    domain_id: str | None = None
+    allowed_roles: list[str] | None = None
     tags: list[str] | None = None
     column_docs: dict | None = None
     model_role: str | None = None

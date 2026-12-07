@@ -16,6 +16,7 @@ import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ago, compact, dateTime, duration } from "@/lib/format";
 import { useToast } from "@/lib/toast";
+import { SourceDomainPicker } from "@/components/data/DomainCatalog";
 import type { ConnectorDef, IngestionJob, IngestionRun, Page, Source, SourceObject } from "@/lib/types";
 
 export default function SourceDetailPage() {
@@ -68,15 +69,16 @@ export default function SourceDetailPage() {
 
   return (
     <PageContainer>
-      <Link href="/sources" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-white"><ArrowLeft className="w-3.5 h-3.5" /> All sources</Link>
+      <Link href="/sources" className="inline-flex items-center gap-1 text-xs text-orbit-muted hover:text-orbit-text"><ArrowLeft className="w-3.5 h-3.5" /> All sources</Link>
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <ConnectorIcon type={s.connector_type} className="w-10 h-10" />
             <div>
-              <div className="flex items-center gap-2"><h2 className="text-base font-bold text-white">{s.name}</h2><StatusPill status={s.status} /></div>
+              <div className="flex items-center gap-2"><h2 className="text-base font-bold text-orbit-text">{s.name}</h2><StatusPill status={s.status} /></div>
               <div className="text-xs text-orbit-muted">{CONNECTOR_LABEL[s.connector_type]} · created {dateTime(s.created_at)} · last sync {ago(s.last_sync_at)}</div>
+              <div className="mt-1"><SourceDomainPicker sourceId={s.id} domainId={s.domain_id} onChanged={() => mutate()} /></div>
             </div>
           </div>
           {write && (
@@ -109,7 +111,7 @@ export default function SourceDetailPage() {
           <TestResult ok={s.last_test_ok} message={s.last_test_message} at={s.last_tested_at} />
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
             {Object.entries(s.config).filter(([, v]) => v !== "" && v !== null && v !== undefined).slice(0, 10).map(([k, v]) => (
-              <div key={k} className="min-w-0"><span className="text-orbit-subtle">{k}</span> <span className="font-mono text-white break-all">{String(v)}</span></div>
+              <div key={k} className="min-w-0"><span className="text-orbit-subtle">{k}</span> <span className="font-mono text-orbit-text break-all">{String(v)}</span></div>
             ))}
           </div>
         </div>
@@ -127,7 +129,7 @@ export default function SourceDetailPage() {
             <tbody>
               {jobs.map((j) => (
                 <tr key={j.id}>
-                  <td><div className="text-white">{j.name}</div><div className="text-[11px] text-orbit-subtle font-mono">{objName(j.source_object_id)} → bronze.{j.destination_name}</div></td>
+                  <td><div className="text-orbit-text">{j.name}</div><div className="text-[11px] text-orbit-subtle font-mono">{objName(j.source_object_id)} → bronze.{j.destination_name}</div></td>
                   <td><Badge tone={j.mode === "streaming" ? "cyan" : j.mode === "incremental" ? "purple" : "gray"}>{MODE_LABEL[j.mode]}</Badge>
                     {j.status === "paused" && <Badge tone="amber" className="ml-1">paused</Badge>}</td>
                   <td className="text-[11px] text-orbit-muted">{jobSchedule(j)}</td>
@@ -169,7 +171,7 @@ export default function SourceDetailPage() {
             <tbody>
               {runs.items.map((r) => (
                 <tr key={r.id} className="cursor-pointer" onClick={() => router.push(`/ingestion/runs/${r.id}`)}>
-                  <td className="text-white">{r.job_name}</td>
+                  <td className="text-orbit-text">{r.job_name}</td>
                   <td className="text-[11px] text-orbit-muted">{r.trigger}</td>
                   <td><StatusPill status={r.status} /></td>
                   <td className="text-orbit-muted">{ago(r.started_at || r.queued_at)}</td>
@@ -192,7 +194,7 @@ export default function SourceDetailPage() {
               <div key={o.id} className="rounded-xl border border-orbit-border">
                 <button className={cn("w-full flex items-center justify-between p-3 text-xs", openObject === o.id && "border-b border-orbit-border")}
                   onClick={() => setOpenObject(openObject === o.id ? null : o.id)}>
-                  <span className="flex items-center gap-2"><span className="font-mono text-white">{o.name}</span><Badge>{o.object_type}</Badge>
+                  <span className="flex items-center gap-2"><span className="font-mono text-orbit-text">{o.name}</span><Badge>{o.object_type}</Badge>
                     {o.warnings.length > 0 && <Badge tone="amber">{o.warnings.length} warning(s)</Badge>}</span>
                   <span className="text-orbit-muted">{o.schema.length ? `${compact(o.row_estimate)} rows · ${o.schema.length} columns · ${ago(o.discovered_at)}` : "no schema"}</span>
                 </button>

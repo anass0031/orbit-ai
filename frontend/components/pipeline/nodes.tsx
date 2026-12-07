@@ -2,9 +2,9 @@
 
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import {
-  ArrowDownUp, CalendarDays, Code2, Columns3, Combine, Copy, Database, DownloadCloud, FileOutput, Filter,
+  ArrowDownUp, BrainCircuit, CalendarDays, Code2, Columns3, Combine, Copy, Database, DownloadCloud, FileOutput, FileUp, Filter,
   FlaskConical, FolderInput, GitBranch, GitCompare, GitMerge, History, KeyRound, Layers, ListRestart, Mail, Merge, PenLine, Radio, Repeat,
-  Rows3, ScanSearch, Send, ShieldCheck, Sigma, SplitSquareHorizontal, Table2, Terminal, Warehouse, Wand2, Workflow, type LucideIcon,
+  Rows3, ScanSearch, Send, ShieldCheck, Sigma, Sparkles, SplitSquareHorizontal, Table2, Terminal, Warehouse, Wand2, Workflow, type LucideIcon,
 } from "lucide-react";
 import React from "react";
 import { cn } from "@/components/ui";
@@ -14,9 +14,10 @@ export type NodeType =
   | "filter" | "select" | "sql" | "join" | "union" | "aggregate" | "dedupe" | "clean" | "fill_missing" | "derived_column"
   | "split_column" | "merge_columns" | "lookup" | "sort_limit" | "pivot" | "unpivot" | "window" | "scd2" | "surrogate_key" | "python"
   | "quality_check" | "schema_check" | "data_compare" | "anomaly_detection" | "branch"
-  | "output" | "warehouse_publish" | "export_file" | "database_output" | "rest_output" | "kafka_output" | "email_report";
+  | "ml_scoring" | "ml_train" | "ai_summary"
+  | "output" | "warehouse_publish" | "export_file" | "database_output" | "rest_output" | "kafka_output" | "email_report" | "saved_query_refresh";
 
-export type Category = "SOURCES" | "TRANSFORM" | "QUALITY" | "DESTINATIONS";
+export type Category = "SOURCES" | "TRANSFORM" | "QUALITY" | "ML & AI" | "DESTINATIONS";
 
 export interface PNodeData extends Record<string, unknown> {
   type: NodeType;
@@ -31,7 +32,7 @@ export interface PNodeData extends Record<string, unknown> {
 
 const B = {
   src: "bg-orbit-purple/20 text-orbit-purpleLight", tr: "bg-orbit-purple/20 text-orbit-purple", q: "bg-orbit-green/20 text-orbit-green",
-  out: "bg-orbit-cyan/20 text-orbit-cyan",
+  ml: "bg-orbit-amber/20 text-orbit-amber", out: "bg-orbit-cyan/20 text-orbit-cyan",
 };
 
 export const NODE_META: Record<NodeType, { label: string; icon: LucideIcon; category: Category; badge: string; help: string }> = {
@@ -66,6 +67,9 @@ export const NODE_META: Record<NodeType, { label: string; icon: LucideIcon; cate
   data_compare: { label: "Row count comparison", icon: GitCompare, category: "QUALITY", badge: B.q, help: "Alerts when the row count drops (or grows) too much compared with the previous run." },
   anomaly_detection: { label: "Anomaly detection", icon: ScanSearch, category: "QUALITY", badge: B.q, help: "Flags unusual values (z-score or IQR): flag, remove or fail." },
   branch: { label: "Branch (if / else)", icon: GitBranch, category: "QUALITY", badge: B.q, help: "Rows matching the condition go to the 'true' port, the others to 'false'." },
+  ml_scoring: { label: "ML scoring", icon: BrainCircuit, category: "ML & AI", badge: B.ml, help: "Adds a prediction column with a model of the registry." },
+  ml_train: { label: "ML training", icon: BrainCircuit, category: "ML & AI", badge: B.ml, help: "Retrains a model on the dataset written just before; registers it if it beats the current one." },
+  ai_summary: { label: "AI summary", icon: Sparkles, category: "ML & AI", badge: B.ml, help: "Short, number-checked summary written by the local AI analyst." },
   output: { label: "Dataset output", icon: Layers, category: "DESTINATIONS", badge: B.out, help: "Writes a Silver or Gold version: overwrite, append or upsert." },
   export_file: { label: "Export file", icon: FileOutput, category: "DESTINATIONS", badge: B.out, help: "CSV / Excel / JSON / Parquet file with a download link (MinIO)." },
   database_output: { label: "Database output", icon: DownloadCloud, category: "DESTINATIONS", badge: B.out, help: "Writes into a PostgreSQL / MySQL table: insert, replace or upsert." },
@@ -73,18 +77,19 @@ export const NODE_META: Record<NodeType, { label: string; icon: LucideIcon; cate
   kafka_output: { label: "Kafka output", icon: Radio, category: "DESTINATIONS", badge: B.out, help: "Publishes each row as a JSON message on a topic." },
   warehouse_publish: { label: "Warehouse publish", icon: Warehouse, category: "DESTINATIONS", badge: B.out, help: "Copies the star schema into the PostgreSQL warehouse in one transaction, then checks the totals." },
   email_report: { label: "Email report", icon: Mail, category: "DESTINATIONS", badge: B.out, help: "Sends a table or a CSV attachment by e-mail." },
+  saved_query_refresh: { label: "Refresh saved query", icon: FileUp, category: "DESTINATIONS", badge: B.out, help: "Re-runs a saved SQL Studio query; its snapshot appears on the dashboard." },
 };
 
 export const SOURCE_TYPES: NodeType[] = ["dataset_input", "incremental_input", "source_input", "file_drop_input", "date_dimension", "subpipeline"];
-// destinations whose rows leave the pipeline (no output port)
-export const TERMINAL_TYPES: NodeType[] = ["warehouse_publish", "export_file", "database_output", "rest_output", "kafka_output", "email_report"];
+// destinations whose rows leave the pipeline (no output port); a Dataset output keeps one for ML training
+export const TERMINAL_TYPES: NodeType[] = ["warehouse_publish", "export_file", "database_output", "rest_output", "kafka_output", "email_report", "saved_query_refresh", "ml_train", "ai_summary"];
 
 const STATUS_STYLE: Record<string, string> = {
   running: "bg-orbit-purple/20 text-orbit-purpleLight border-orbit-purple/40 animate-pulse",
   succeeded: "bg-orbit-green/15 text-orbit-green border-orbit-green/30",
   failed: "bg-orbit-red/15 text-orbit-redLight border-orbit-red/30",
-  skipped: "bg-white/5 text-orbit-subtle border-orbit-border",
-  pending: "bg-white/5 text-orbit-subtle border-orbit-border",
+  skipped: "bg-orbit-overlay/5 text-orbit-subtle border-orbit-border",
+  pending: "bg-orbit-overlay/5 text-orbit-subtle border-orbit-border",
 };
 
 export function PipelineNode({ data, selected }: NodeProps<Node<PNodeData>>) {
@@ -109,7 +114,7 @@ export function PipelineNode({ data, selected }: NodeProps<Node<PNodeData>>) {
       <div className="flex items-center gap-2.5">
         <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", meta.badge)}><Icon className="w-3.5 h-3.5" /></div>
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-white leading-tight truncate">{data.label}</div>
+          <div className="text-xs font-semibold text-orbit-text leading-tight truncate">{data.label}</div>
           <div className="text-[11px] text-orbit-muted mt-0.5 truncate font-mono">{data.subtitle || meta.label}</div>
         </div>
       </div>
@@ -161,12 +166,16 @@ export function defaultConfig(type: NodeType): Record<string, unknown> {
     case "data_compare": return { max_drop_pct: 50, max_growth_pct: null, min_rows: null, on_failure: "fail" };
     case "anomaly_detection": return { column: "", method: "zscore", threshold: 3, action: "flag", flag_column: "is_anomaly", group_by: [] };
     case "branch": return { condition: "" };
+    case "ml_scoring": return { model_name: "", stage: "production", output_column: "prediction", probability: false };
+    case "ml_train": return { experiment_id: "", model_name: "", promote: "staging", min_improvement: 0 };
+    case "ai_summary": return { instructions: "Summarise the main facts of this result.", max_rows: 100, notify: true, roles: ["admin", "data_engineer", "analyst"], emails: "" };
     case "export_file": return { format: "csv", filename: "export_{{run_date}}" };
     case "database_output": return { source_id: "", schema: "", table: "", mode: "insert", keys: [] };
     case "rest_output": return { url: "", method: "POST", batch_size: 500, mode: "batch", headers: [] };
     case "kafka_output": return { topic: "", key_column: "" };
     case "warehouse_publish": return {};
     case "email_report": return { to: "", subject: "Pipeline report {{run_date}}", include: "table", max_rows: 50, message: "" };
+    case "saved_query_refresh": return { saved_query_id: "", max_rows: 1000 };
     default: return {};
   }
 }

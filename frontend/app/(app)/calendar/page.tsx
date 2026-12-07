@@ -42,19 +42,19 @@ export default function CalendarPage() {
             const next = data.upcoming.filter((u) => key(u.at) === k);
             return (
               <Card key={k} padded={false} className={cn("p-2.5 min-h-[180px]", k === today && "border-orbit-purple/60")}>
-                <div className="text-[11px] font-semibold text-white mb-2">{d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}{k === today && <Badge tone="purple" className="ml-1 text-[9px]">today</Badge>}</div>
+                <div className="text-[11px] font-semibold text-orbit-text mb-2">{d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}{k === today && <Badge tone="purple" className="ml-1 text-[9px]">today</Badge>}</div>
                 <div className="space-y-1">
                   {past.map((r) => (
                     <Link key={r.id} href={`/runs/${r.id}`} className="block p-1.5 rounded-md bg-orbit-bg border border-orbit-border hover:border-orbit-borderStrong">
                       <div className="flex items-center justify-between gap-1"><span className="text-[10px] font-mono text-orbit-muted">{hhmm(r.queued_at)}</span><StatusPill status={r.status} className="!text-[9px] !px-1.5" /></div>
-                      <div className="text-[11px] text-white truncate">{r.pipeline}</div>
+                      <div className="text-[11px] text-orbit-text truncate">{r.pipeline}</div>
                       <div className="text-[10px] text-orbit-subtle">{r.trigger}{r.duration_ms ? ` · ${duration(r.duration_ms)}` : ""}{r.params?.run_date && r.trigger === "backfill" ? ` · ${String(r.params.run_date)}` : ""}</div>
                     </Link>
                   ))}
                   {next.slice(0, 30).map((u, i) => (
                     <Link key={u.pipeline_id + u.at + i} href={`/pipelines/${u.pipeline_id}`} className="block p-1.5 rounded-md border border-dashed border-orbit-purple/40 hover:bg-orbit-purple/5">
                       <div className="text-[10px] font-mono text-orbit-purpleLight">{hhmm(u.at)} · planned</div>
-                      <div className="text-[11px] text-white truncate">{u.pipeline}</div>
+                      <div className="text-[11px] text-orbit-text truncate">{u.pipeline}</div>
                     </Link>
                   ))}
                   {next.length > 30 && <div className="text-[10px] text-orbit-subtle">+{next.length - 30} more planned</div>}

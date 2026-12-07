@@ -11,7 +11,7 @@ Every node is materialised as a DuckDB table `t_<node>`, in topological order (a
 `sample_rows=None` → real execution.
 
 The engine never writes anything: it returns the tables to write (dataset outputs, Bronze copies of external
-sources), the side effects to perform (exports, deliveries) and the node state to keep for the next run
+sources), the side effects to perform (exports, deliveries, ML, AI) and the node state to keep for the next run
 (watermarks, processed files, schema / row-count baselines). The pipeline service does the writing.
 """
 from __future__ import annotations
@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from sqlglot import exp
 
 from app.core.errors import NotFound
+from app.core.permissions import can_read_dataset
 from app.lakehouse import catalog
 from app.models import Dataset, DatasetVersion, QualityRule
 from app.processing import params as P
@@ -86,7 +87,7 @@ class EngineResult:
     outputs: list[tuple[dict, pa.Table]]  # (output node, data to write)
     inputs: list[tuple[str, Dataset, DatasetVersion]]
     quarantined: list[tuple[dict, pa.Table]]  # (quality node, rows set aside)
-    effects: list[tuple[dict, pa.Table]] = field(default_factory=list)  # (destination node, its input rows)
+    effects: list[tuple[dict, pa.Table]] = field(default_factory=list)  # (destination / ML / AI node, its input rows)
     bronze: list[dict] = field(default_factory=list)  # external source reads to keep in Bronze
     state: dict[str, dict] = field(default_factory=dict)  # node id -> state for the next run
     new_data: bool = True  # False when every incremental / file-drop source had nothing new
@@ -236,8 +237,8 @@ class DuckDBEngine:
     # ── sources ─────────────────────────────────────────────────────────
     def _dataset(self, node_id: str, dataset_id: str | None, version=None) -> tuple[Dataset, DatasetVersion]:
         ds = self.db.get(Dataset, dataset_id or "")
-        if ds is None:
-            raise NodeError(node_id, "Select a dataset", "dataset_id")
+        if ds is None or (self.role and not can_read_dataset(self.role, ds)):
+            raise NodeError(node_id, "Select a dataset" if ds is None else f"Your role cannot read {ds.qualified_name}", "dataset_id")
         try:
             dv = catalog.get_version(self.db, ds, int(version) if version else None)
         except (NotFound, ValueError) as exc:

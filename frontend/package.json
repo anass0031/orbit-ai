@@ -10,6 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@codemirror/lang-sql": "6.8.0",
+    "@uiw/codemirror-theme-tokyo-night": "4.23.6",
+    "@uiw/react-codemirror": "4.23.6",
     "@xyflow/react": "12.3.5",
     "clsx": "2.1.1",
     "lucide-react": "0.454.0",

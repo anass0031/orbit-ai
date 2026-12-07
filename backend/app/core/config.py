@@ -49,7 +49,18 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     data_dir: Path = Path("data/runtime")
 
-    # pipeline automation and destinations
+    # SQL Studio / AI analyst: rows returned per query, time limit per query (seconds)
+    sql_max_rows: int = 5000
+    sql_timeout_s: int = 30
+    # a dataset not updated for this many hours is reported as stale by the AI analyst
+    stale_after_hours: int = 24
+
+    # AI analyst: local LLM served by Ollama (no external API, data never leaves the machine)
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3:8b"
+    ollama_timeout_s: int = 300  # per model call; a 6 GB GPU runs part of qwen3:8b on the CPU
+
+    # pipeline automation and destinations (new features)
     smtp_host: str = ""  # empty = e-mail reports and notifications are disabled
     smtp_port: int = 587
     smtp_user: str = ""

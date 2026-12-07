@@ -24,7 +24,7 @@ ID_NAME = re.compile(r"(^id$|_id$|^id_|_key$|_sk$|_uuid$)", re.I)
 TIME_PART = re.compile(r"^(year|annee|quarter|trimestre|month|mois|iso_week|week|semaine|day|jour|day_of_week)$", re.I)
 AVERAGED = re.compile(r"(price|prix|rate|taux|ratio|pct|percent|score|rating|note|avg|mean|moyenne|age)", re.I)
 NAME_EXACT = ("name", "full_name", "label", "title", "nom", "libelle", "designation")
-NAME_LIKE = re.compile(r"(_name|_nom|_label|_title|_libelle|_designation)$", re.I)
+NAME_LIKE = re.compile(r"(_name|_nom|_label|_title|_libelle|_designation)$|^(name|nom|label|libelle|designation)_", re.I)
 NOT_A_LABEL = re.compile(r"(^id$|_id$|_key$|code|email|mail|phone|tel|url|description|comment|address|adresse)", re.I)
 TOP_GROUPS = 12
 

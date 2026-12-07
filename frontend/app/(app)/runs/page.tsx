@@ -45,14 +45,14 @@ export default function RunsPage() {
           <ul className="space-y-1.5 text-xs">
             {att.recurring_failures.map((r) => (
               <li key={r.pipeline_id}>
-                <Link href={`/runs/${r.last_run_id}`} className="text-white hover:text-orbit-purpleLight">{r.name}</Link>
+                <Link href={`/runs/${r.last_run_id}`} className="text-orbit-text hover:text-orbit-purpleLight">{r.name}</Link>
                 <span className="text-orbit-redLight"> failed {r.streak} times in a row</span>
                 <span className="text-orbit-muted"> — {r.last_error}</span>
               </li>
             ))}
             {att.stuck_runs.map((r) => (
               <li key={r.id}>
-                <Link href={`/runs/${r.id}`} className="text-white hover:text-orbit-purpleLight">{r.pipeline_name}</Link>
+                <Link href={`/runs/${r.id}`} className="text-orbit-text hover:text-orbit-purpleLight">{r.pipeline_name}</Link>
                 <span className="text-orbit-amber"> {r.reason}</span>
               </li>
             ))}
@@ -86,7 +86,7 @@ export default function RunsPage() {
                 {data.items.map((r) => (
                   <tr key={r.id} className="cursor-pointer" onClick={() => router.push(`/runs/${r.id}`)}>
                     <td>
-                      <span className="text-white font-medium">{r.pipeline_name}</span>
+                      <span className="text-orbit-text font-medium">{r.pipeline_name}</span>
                       {r.attempt > 1 && <span className="text-[11px] text-orbit-subtle"> · attempt {r.attempt}</span>}
                       {r.status === "failed" && <div className="text-[11px] text-orbit-redLight truncate max-w-md">{r.error_message}</div>}
                     </td>

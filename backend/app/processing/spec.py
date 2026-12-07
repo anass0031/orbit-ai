@@ -47,6 +47,10 @@ NODE_TYPES: dict[str, tuple[str, int, int | None, str]] = {
     "data_compare": ("QUALITY", 1, 1, "Compare the row count with the previous successful run"),
     "anomaly_detection": ("QUALITY", 1, 1, "Flag unusual values (z-score or IQR)"),
     "branch": ("QUALITY", 1, 1, "Route rows: matching the condition → 'true' port, the others → 'false' port"),
+    # ── ML & AI ──
+    "ml_scoring": ("ML & AI", 1, 1, "Add a prediction column with a registered model"),
+    "ml_train": ("ML & AI", 1, 1, "Retrain a model on the dataset just written, register it if it beats the current one"),
+    "ai_summary": ("ML & AI", 1, 1, "Ask the local AI analyst for a short, number-checked summary of the result"),
     # ── destinations ──
     "output": ("DESTINATIONS", 1, 1, "Write a Silver or Gold dataset version (overwrite, append or upsert)"),
     "export_file": ("DESTINATIONS", 1, 1, "Write a CSV / Excel / JSON / Parquet file with a download link"),
@@ -55,11 +59,13 @@ NODE_TYPES: dict[str, tuple[str, int, int | None, str]] = {
     "kafka_output": ("DESTINATIONS", 1, 1, "Publish each row as a JSON message on a Kafka topic"),
     "warehouse_publish": ("DESTINATIONS", 1, None, "Copy the Gold star schema into the PostgreSQL warehouse (one transaction)"),
     "email_report": ("DESTINATIONS", 1, 1, "Email a table or a CSV attachment after each run"),
+    "saved_query_refresh": ("DESTINATIONS", 1, 1, "Refresh a saved SQL Studio query (snapshot shown on the dashboard)"),
 }
 
 SOURCE_TYPES = {t for t, v in NODE_TYPES.items() if v[0] == "SOURCES"}
 # nodes whose result leaves the pipeline: they need no downstream node
-SINK_TYPES = {"output", "warehouse_publish", "export_file", "database_output", "rest_output", "kafka_output", "email_report"}
+SINK_TYPES = {"output", "warehouse_publish", "export_file", "database_output", "rest_output", "kafka_output", "email_report",
+              "saved_query_refresh", "ml_train", "ai_summary"}
 # side effects executed after the dataset outputs are written (in topological order)
 EFFECT_TYPES = SINK_TYPES - {"output"}
 BRANCH_HANDLES = ("true", "false")
@@ -159,12 +165,17 @@ def structural_issues(graph: dict) -> list[Issue]:
         downstream = [e for e in graph.get("edges", []) if e["source"] == n["id"]]
         if t not in SINK_TYPES and not downstream:
             issues.append(Issue(n["id"], "Node output is not used by any downstream node", severity="warning"))
+        if t == "ml_train":
+            ups = [by_id.get(node_of(u), {}) for u in inputs_of(graph, n["id"])]
+            if ups and ups[0].get("type") != "output":
+                issues.append(Issue(n["id"], "Connect ML training after a Dataset output: models are trained on a saved dataset version"))
         if t == "output":
             c = n.get("config", {})
             key = (c.get("layer"), c.get("name"))
             if key in outputs_seen:
                 issues.append(Issue(n["id"], f"Two outputs write {key[0]}.{key[1]}"))
             outputs_seen[key] = n["id"]
-            if [e for e in downstream if by_id.get(e["target"], {}).get("type") != "warehouse_publish"]:
-                issues.append(Issue(n["id"], "A Dataset output can only be followed by Warehouse publish"))
+            bad = [e for e in downstream if by_id.get(e["target"], {}).get("type") not in ("ml_train", "warehouse_publish")]
+            if bad:
+                issues.append(Issue(n["id"], "A Dataset output can only be followed by ML training or Warehouse publish"))
     return issues

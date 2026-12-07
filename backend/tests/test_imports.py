@@ -76,13 +76,13 @@ def test_ingest_writes_versioned_bronze_parquet(client, as_engineer, as_analyst)
     assert set(v2["schema_changes"]["removed"]) == {"zip_code", "order_date", "paid"}
     assert get_storage().exists(v["location"])
 
-    detail = client.get(f"/api/v1/datasets/{ds['id']}", headers=as_analyst).json()
+    detail = client.get(f"/api/v1/datasets/{ds['id']}", headers=as_engineer).json()
     assert [x["version"] for x in detail["versions"]] == [2, 1]
-    prev = client.get(f"/api/v1/datasets/{ds['id']}/preview?version=1&limit=2", headers=as_analyst).json()
+    prev = client.get(f"/api/v1/datasets/{ds['id']}/preview?version=1&limit=2", headers=as_engineer).json()
     assert prev["version"] == 1 and prev["total_rows"] == 3 and len(prev["rows"]) == 2
     assert prev["rows"][0]["zip_code"] == "01000"
 
-    listing = client.get("/api/v1/datasets?layer=bronze", headers=as_analyst).json()
+    listing = client.get("/api/v1/datasets?layer=bronze", headers=as_engineer).json()
     assert [d["name"] for d in listing] == ["orders"]
     stats = client.get("/api/v1/dashboard", headers=as_analyst).json()
     assert stats["layers"]["bronze"]["datasets"] == 1 and stats["imports"]["by_status"]["ingested"] == 2

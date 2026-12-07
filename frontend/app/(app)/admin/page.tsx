@@ -90,7 +90,7 @@ function UsersTab() {
             const self = u.id === me?.user.id;
             return (
               <tr key={u.id}>
-                <td className="text-white">{u.full_name}{self && <span className="text-orbit-subtle"> (you)</span>}</td>
+                <td className="text-orbit-text">{u.full_name}{self && <span className="text-orbit-subtle"> (you)</span>}</td>
                 <td className="font-mono text-[11px]">{u.email}</td>
                 <td>
                   <select className="orbit-input !w-40 !py-1" value={u.role} disabled={self} onChange={(e) => update(u, { role: e.target.value as Role })}>

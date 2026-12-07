@@ -111,7 +111,7 @@ export function AutomationDrawer({ pipelineId, open, onClose, onSaved }: { pipel
                       <div className="flex gap-1.5">{DAYS.map((dname, i) => {
                         const on = s.schedule.weekdays.includes(i + 1);
                         return <button key={dname} disabled={ro} onClick={() => up("schedule", { weekdays: on ? s.schedule.weekdays.filter((x) => x !== i + 1) : [...s.schedule.weekdays, i + 1] })}
-                          className={cn("px-2.5 py-1 rounded-md text-[11px] border", on ? "bg-orbit-purple/20 border-orbit-purple/40 text-white" : "border-orbit-border text-orbit-muted")}>{dname}</button>;
+                          className={cn("px-2.5 py-1 rounded-md text-[11px] border", on ? "bg-orbit-purple/20 border-orbit-purple/40 text-orbit-text" : "border-orbit-border text-orbit-muted")}>{dname}</button>;
                       })}</div>
                     </Field>
                   )}
@@ -155,12 +155,12 @@ export function AutomationDrawer({ pipelineId, open, onClose, onSaved }: { pipel
                 {data.dependents.length > 0 && <div className="text-[11px] text-orbit-muted">Runs after this one: {data.dependents.map((x) => x.name).join(", ")}</div>}
               </div>
               <div className="space-y-2 p-3 rounded-lg border border-orbit-border">
-                <div className="flex items-center justify-between"><b className="text-xs text-white">API trigger</b>{data.has_token ? <Badge tone="green" dot>enabled</Badge> : <Badge>off</Badge>}</div>
+                <div className="flex items-center justify-between"><b className="text-xs text-orbit-text">API trigger</b>{data.has_token ? <Badge tone="green" dot>enabled</Badge> : <Badge>off</Badge>}</div>
                 <p className="text-[11px] text-orbit-muted">Another tool starts the pipeline with a POST and a secret token (no login).</p>
                 {token && (
                   <InlineAlert tone="amber">
                     Copy the token now, it is not shown again:
-                    <div className="font-mono text-[11px] text-white break-all mt-1">{token}</div>
+                    <div className="font-mono text-[11px] text-orbit-text break-all mt-1">{token}</div>
                     <pre className="mt-2 text-[10px] whitespace-pre-wrap text-orbit-text">{`curl -X POST ${API_URL}${data.trigger_url} \\\n  -H "X-Orbit-Trigger-Token: ${token}" \\\n  -H "Content-Type: application/json" -d '{"params": {"run_date": "2026-01-31"}}'`}</pre>
                     <Button size="sm" icon={Copy} className="mt-1" onClick={() => { navigator.clipboard?.writeText(token); notify("Token copied"); }}>Copy</Button>
                   </InlineAlert>

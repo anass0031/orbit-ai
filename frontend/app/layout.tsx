@@ -1,5 +1,6 @@
 import "./globals.css";
 import React from "react";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { Providers } from "./providers";
 
 export const metadata = {
@@ -9,7 +10,10 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="bg-orbit-bg text-orbit-text antialiased">
         <Providers>{children}</Providers>
       </body>

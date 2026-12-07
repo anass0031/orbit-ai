@@ -53,6 +53,8 @@ class Dataset(IdMixin, TimestampMixin, Base):
     last_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # mean score (0-100) of the latest result of every enabled quality rule; None = never checked
     quality_score: Mapped[float | None] = mapped_column(Float)
+    # access rights: None / [] = every role with datasets.read; otherwise only these roles (admins always)
+    allowed_roles: Mapped[list | None] = mapped_column(JSONType)
     # documentation written by analysts / engineers: tags and per-column descriptions ({column: text})
     tags: Mapped[list | None] = mapped_column(JSONType)
     column_docs: Mapped[dict | None] = mapped_column(JSONType)
@@ -60,6 +62,8 @@ class Dataset(IdMixin, TimestampMixin, Base):
     model_role: Mapped[str | None] = mapped_column(String(16))
     primary_key: Mapped[list | None] = mapped_column(JSONType)
     relationships: Mapped[list | None] = mapped_column(JSONType)
+    # business domain grouping related Bronze / Silver / Gold datasets (inherited from the source or the lineage)
+    domain_id: Mapped[str | None] = mapped_column(ForeignKey("domains.id", ondelete="SET NULL"), index=True)
 
     @property
     def qualified_name(self) -> str:

@@ -11,13 +11,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, NotFound, ValidationFailed
-from app.core.serialize import jsonable
+from app.core.permissions import can_read_dataset
 from app.ingestion.schema import diff_schema
 from app.lakehouse import catalog
 from app.models import Dataset, GlossaryTerm, User
 from app.processing.engine import kind
 from app.services.audit import audit
 from app.services.quality import qi
+from app.services.sql_engine import jsonable
 
 TAG_RE = re.compile(r"^[a-z0-9][a-z0-9 _-]{0,29}$")
 HIST_BINS = 10
@@ -26,7 +27,7 @@ TOP_VALUES = 10
 
 def readable(db: Session, user: User, dataset_id: str) -> Dataset:
     ds = db.get(Dataset, dataset_id)
-    if ds is None:
+    if ds is None or not can_read_dataset(user.role, ds):
         raise NotFound("Dataset not found")
     return ds
 
@@ -231,6 +232,8 @@ def search(db: Session, user: User, q: str) -> dict:
         return {"datasets": [], "terms": []}
     results = []
     for d in db.scalars(select(Dataset)):
+        if not can_read_dataset(user.role, d):
+            continue
         fields = {"name": d.name, "description": d.description or "", "tags": " ".join(d.tags or []),
                   "columns": " ".join(c["name"] for c in d.schema or []), "column docs": " ".join((d.column_docs or {}).values())}
         weight = {"name": 5, "tags": 4, "description": 2, "columns": 2, "column docs": 1}

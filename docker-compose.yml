@@ -1,13 +1,15 @@
-# ORBIT AI — week 5 stack
+# ORBIT AI — week 6 stack + new pipeline tools (automation, destinations, notifications)
 #   platform : PostgreSQL (metadata) · MinIO (lakehouse) · Redis (job queue) · Kafka (streaming)
-#              FastAPI (API) · Celery worker + beat (ingestion, pipelines, schedules, stream ticks) · Next.js (interface)
+#              FastAPI (API) · Celery worker + beat (ingestion, pipelines, ML training, schedules, stream ticks) · Next.js
+#   on your PC: Ollama (local LLM for the AI analyst), reached from the containers through host.docker.internal
 #   demo     : demo-source-db (PostgreSQL "shop") · mysql-source (MySQL "inventory") · demo-rest-api (REST "support desk")
+#              mailpit (local SMTP server + web inbox for the e-mail reports and notifications: http://localhost:8025)
 # Values come from `.env` (copy from .env.example).
 #   docker compose up -d --build                    # everything
 #   docker compose up -d postgres minio redis kafka demo-source-db mysql-source demo-rest-api   # infrastructure only
 #   docker compose down                             # stop, KEEPS the data volumes
 #   docker compose down -v                          # stop AND DELETE all data (databases, lakehouse files, Kafka log)
-name: orbit-ai-semaine5
+name: orbit-ai-semaine6
 
 # Configuration shared by the API and the worker (same image, same settings)
 x-backend-env: &backend-env
@@ -28,6 +30,12 @@ x-backend-env: &backend-env
   ORBIT_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-orbitminio}
   ORBIT_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
   ORBIT_DATA_DIR: /data/runtime
+  ORBIT_SQL_MAX_ROWS: ${ORBIT_SQL_MAX_ROWS:-5000}
+  ORBIT_SQL_TIMEOUT_S: ${ORBIT_SQL_TIMEOUT_S:-30}
+  ORBIT_STALE_AFTER_HOURS: ${ORBIT_STALE_AFTER_HOURS:-24}
+  ORBIT_OLLAMA_URL: ${ORBIT_OLLAMA_URL_DOCKER:-http://host.docker.internal:11434}
+  ORBIT_OLLAMA_MODEL: ${ORBIT_OLLAMA_MODEL:-qwen3:8b}
+  ORBIT_OLLAMA_TIMEOUT_S: ${ORBIT_OLLAMA_TIMEOUT_S:-300}
   ORBIT_UPLOAD_MAX_MB: ${ORBIT_UPLOAD_MAX_MB:-100}
   # pipeline destinations and notifications
   ORBIT_SMTP_HOST: ${ORBIT_SMTP_HOST_DOCKER:-mailpit}
@@ -172,7 +180,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # ── application ──
   # PostgreSQL warehouse: receives a copy of the Gold star schema (schema "warehouse").
   warehouse-db:
     image: postgres:16-alpine
@@ -205,6 +212,7 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # ── application ──
   api:
     build: ./backend
     environment: *backend-env
@@ -213,6 +221,7 @@ services:
       sh -c "alembic upgrade head && python -m app.db.seed &&
              uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${API_HOST_PORT:-8000}:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # Ollama runs on the PC, outside Docker
     volumes: ["${ORBIT_EXPORT_HOST_DIR:-./exports}:/exports"]  # shared folder: copies of the exported files
     depends_on:
       postgres: {condition: service_healthy}
@@ -229,12 +238,13 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  # Executes ingestion and pipeline runs taken from the Redis queue. `-B` also runs Celery beat:
-  # the scheduler (every 60 s: ingestion jobs + pipeline automation) and the stream tick (Kafka offsets, lag, micro-batches — every 10 s).
+  # Executes ingestion runs, pipeline runs and ML trainings taken from the Redis queue. `-B` also runs Celery beat:
+  # the scheduler (every 60 s: ingestion jobs + pipeline automation) and the stream tick (Kafka, every 10 s).
   worker:
     build: ./backend
     environment: *backend-env
     command: celery -A app.worker.celery_app worker -B -l info --concurrency=3
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["${ORBIT_EXPORT_HOST_DIR:-./exports}:/exports"]
     depends_on:
       api: {condition: service_healthy}  # the API applies the database migrations first

@@ -1,31 +1,34 @@
 import type { Config } from "tailwindcss";
 
-// ORBIT AI colour tokens (same palette as the full platform).
+// ORBIT AI colour tokens. Values live in app/globals.css as CSS variables
+// (dark by default, light under html.light) so both themes share these names.
 const config: Config = {
+  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
         orbit: {
-          bg: "#090D18",
-          sidebar: "#101727",
-          panel: "#0D1322",
-          card: "#151F32",
-          cardHover: "#1B2740",
-          border: "#1E293B",
-          borderStrong: "#334155",
-          purple: "#795CFF",
-          purpleHover: "#6849F5",
-          purpleLight: "#A78BFA",
-          cyan: "#00D4FF",
-          green: "#20C997",
-          amber: "#F59E0B",
-          red: "#EF4444",
-          redLight: "#F87171",
-          text: "#F8FAFC",
-          muted: "#8B9BB4",
-          subtle: "#64748B",
-          nav: "#94A3B8",
+          bg: "rgb(var(--orbit-bg) / <alpha-value>)",
+          sidebar: "rgb(var(--orbit-sidebar) / <alpha-value>)",
+          panel: "rgb(var(--orbit-panel) / <alpha-value>)",
+          card: "rgb(var(--orbit-card) / <alpha-value>)",
+          cardHover: "rgb(var(--orbit-card-hover) / <alpha-value>)",
+          border: "rgb(var(--orbit-border) / <alpha-value>)",
+          borderStrong: "rgb(var(--orbit-border-strong) / <alpha-value>)",
+          purple: "rgb(var(--orbit-purple) / <alpha-value>)",
+          purpleHover: "rgb(var(--orbit-purple-hover) / <alpha-value>)",
+          purpleLight: "rgb(var(--orbit-purple-light) / <alpha-value>)",
+          cyan: "rgb(var(--orbit-cyan) / <alpha-value>)",
+          green: "rgb(var(--orbit-green) / <alpha-value>)",
+          amber: "rgb(var(--orbit-amber) / <alpha-value>)",
+          red: "rgb(var(--orbit-red) / <alpha-value>)",
+          redLight: "rgb(var(--orbit-red-light) / <alpha-value>)",
+          text: "rgb(var(--orbit-text) / <alpha-value>)",
+          muted: "rgb(var(--orbit-muted) / <alpha-value>)",
+          subtle: "rgb(var(--orbit-subtle) / <alpha-value>)",
+          nav: "rgb(var(--orbit-nav) / <alpha-value>)",
+          overlay: "rgb(var(--orbit-overlay) / <alpha-value>)",
         },
       },
       fontFamily: {

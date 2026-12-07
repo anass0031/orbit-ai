@@ -5,6 +5,7 @@ import React, { Suspense, useState } from "react";
 import { Button, Field, InlineAlert } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { ThemeToggle } from "@/lib/theme";
 
 const DEMO_ACCOUNTS = [
   ["admin@orbit.local", "Administrator"],
@@ -47,18 +48,19 @@ function LoginForm() {
       <video aria-hidden className="absolute inset-0 w-full h-full object-cover motion-reduce:hidden"
         src="/media/login-background.mp4" poster="/media/login-background.jpg" autoPlay muted loop playsInline preload="auto" />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-orbit-bg/70 via-orbit-bg/40 to-orbit-bg/80" />
+      <ThemeToggle className="absolute top-4 right-4 z-10 rounded-lg bg-orbit-card/80 border border-orbit-border p-2" />
       <div className="relative w-full max-w-sm space-y-6">
         <div className="flex items-center gap-2.5 justify-center">
           <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-orbit-purple to-orbit-cyan flex items-center justify-center shadow-[0_0_15px_rgba(121,92,255,0.4)]">
             <div className="w-4 h-4 border-2 border-white rounded-sm rotate-45" />
           </div>
-          <span className="font-bold tracking-wider text-xl text-white">ORBIT</span>
+          <span className="font-bold tracking-wider text-xl text-orbit-text">ORBIT</span>
           <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-orbit-purple/20 text-orbit-purpleLight border border-orbit-purple/30">AI</span>
         </div>
 
         <form onSubmit={submit} className="p-6 rounded-2xl bg-orbit-card/85 backdrop-blur-md border border-orbit-border shadow-2xl space-y-4">
           <div>
-            <h1 className="text-base font-bold text-white">Sign in</h1>
+            <h1 className="text-base font-bold text-orbit-text">Sign in</h1>
             <p className="text-xs text-orbit-muted mt-0.5">Data & AI platform</p>
           </div>
           {params.get("expired") && <InlineAlert>Your session expired. Please sign in again.</InlineAlert>}
@@ -76,7 +78,7 @@ function LoginForm() {
           <div className="orbit-label">Demo accounts (password = ORBIT_DEMO_PASSWORD in .env)</div>
           <div className="grid grid-cols-1 gap-1">
             {DEMO_ACCOUNTS.map(([e, r]) => (
-              <button key={e} type="button" onClick={() => setEmail(e)} className="flex justify-between text-[11px] px-2 py-1 rounded hover:bg-white/[0.04]">
+              <button key={e} type="button" onClick={() => setEmail(e)} className="flex justify-between text-[11px] px-2 py-1 rounded hover:bg-orbit-overlay/[0.04]">
                 <span className="font-mono text-orbit-text">{e}</span>
                 <span className="text-orbit-subtle">{r}</span>
               </button>

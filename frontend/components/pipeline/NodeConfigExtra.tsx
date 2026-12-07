@@ -1,5 +1,5 @@
 "use client";
-// Configuration panels of the pipeline tools (sources, transformations, quality, destinations).
+// Configuration panels of the tools added on top of the week 6 editor (sources, transformations, quality, ML/AI, destinations).
 import { Upload } from "lucide-react";
 import React, { useRef, useState } from "react";
 import useSWR from "swr";
@@ -7,8 +7,9 @@ import { Field } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { bytes } from "@/lib/format";
+import { ROLE_OPTIONS } from "@/lib/nav";
 import { useToast } from "@/lib/toast";
-import type { ColumnSchema, Dataset } from "@/lib/types";
+import type { ColumnSchema, Dataset, Experiment, RegisteredModel, SqlQueryItem } from "@/lib/types";
 import { Check, ColumnSelect, ListEditor, MultiColumns, arr, small } from "./fields";
 import type { PNodeData } from "./nodes";
 
@@ -88,7 +89,7 @@ function DropFolder({ folder, disabled }: { folder: string; disabled: boolean })
     <div className="space-y-1.5">
       <div className="text-[11px] text-orbit-muted">{files ? `${files.length} file(s) in dropzone/${folder}/` : "…"}</div>
       <div className="max-h-28 overflow-y-auto space-y-0.5">
-        {files?.map((f) => <div key={f.name} className="flex justify-between text-[11px] font-mono"><span className="text-white truncate">{f.name}</span><span className="text-orbit-subtle">{bytes(f.size)}</span></div>)}
+        {files?.map((f) => <div key={f.name} className="flex justify-between text-[11px] font-mono"><span className="text-orbit-text truncate">{f.name}</span><span className="text-orbit-subtle">{bytes(f.size)}</span></div>)}
       </div>
       {!disabled && (
         <>
@@ -113,6 +114,9 @@ export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChan
   const { data: objects } = useSWR<SourceObj[]>(t === "source_input" && c.source_id ? `/sources/${c.source_id}/objects` : null);
   const { data: pipelines } = useSWR<PipelineItem[]>(t === "subpipeline" ? "/pipelines" : null);
   const { data: sub } = useSWR<PipelineGraph>(t === "subpipeline" && c.pipeline_id ? `/pipelines/${c.pipeline_id}` : null);
+  const { data: saved } = useSWR<SqlQueryItem[]>(t === "saved_query_refresh" ? "/sql/saved" : null);
+  const { data: exps } = useSWR<Experiment[]>(t === "ml_train" && can("ml.read") ? "/ml/experiments" : null);
+  const { data: models } = useSWR<RegisteredModel[]>(t === "ml_scoring" && can("ml.read") ? "/ml/models" : null);
 
   switch (t) {
     // ── sources ──
@@ -397,7 +401,7 @@ export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChan
     case "python":
       return (
         <Field label="Code" error={errors.code} hint="Allowed imports: pandas, numpy, math, datetime, re, statistics, json, decimal, string. No files, network or system access; 60 s limit.">
-          <textarea rows={14} disabled={d} spellCheck={false} className="w-full p-3 rounded-lg bg-orbit-bg border border-orbit-border font-mono text-[11px] text-[#E2E8F0] focus:outline-none focus:border-orbit-purple" value={S(c.code)} onChange={(e) => set({ code: e.target.value })} />
+          <textarea rows={14} disabled={d} spellCheck={false} className="w-full p-3 rounded-lg bg-orbit-bg border border-orbit-border font-mono text-[11px] text-orbit-text focus:outline-none focus:border-orbit-purple" value={S(c.code)} onChange={(e) => set({ code: e.target.value })} />
         </Field>
       );
     // ── quality ──
@@ -447,6 +451,55 @@ export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChan
           <Field label="Condition" error={errors.condition} hint={`Rows where it is true leave by the green 'true' port, the others by the red 'false' port. ${PARAM_HINT}`}>
             <textarea rows={3} disabled={d} className="orbit-input font-mono text-[11px]" value={S(c.condition)} onChange={(e) => set({ condition: e.target.value })} />
           </Field>
+        </>
+      );
+    // ── ML & AI ──
+    case "ml_scoring":
+      return (
+        <>
+          <Field label="Model" error={errors.model_name}>
+            <select className="orbit-input" disabled={d} value={S(c.model_name)} onChange={(e) => set({ model_name: e.target.value })}>
+              <option value="">Select a registered model…</option>
+              {models?.map((m) => <option key={m.name} value={m.name}>{m.name} ({m.task})</option>)}
+            </select>
+          </Field>
+          <Field label="Version"><select className="orbit-input" disabled={d} value={S(c.stage) || "production"} onChange={(e) => set({ stage: e.target.value })}><option value="production">Production</option><option value="staging">Staging</option><option value="latest">Latest registered</option></select></Field>
+          <Field label="Prediction column" error={errors.output_column}><input className="orbit-input font-mono" disabled={d} value={S(c.output_column) || "prediction"} onChange={(e) => set({ output_column: e.target.value })} /></Field>
+          <Check disabled={d} label="Add the probability (classification)" value={!!c.probability} onChange={(v) => set({ probability: v })} />
+        </>
+      );
+    case "ml_train":
+      return (
+        <>
+          <Field label="Template experiment" error={errors.experiment_id} hint="Its model, target, features, split and parameters are reused on the dataset written by the previous step.">
+            <select className="orbit-input" disabled={d} value={S(c.experiment_id)} onChange={(e) => set({ experiment_id: e.target.value })}>
+              <option value="">Select an experiment…</option>
+              {exps?.filter((e) => e.status === "succeeded").map((e) => <option key={e.id} value={e.id}>{e.name} — {e.model_label} → {e.target}</option>)}
+            </select>
+          </Field>
+          <Field label="Registry model name" error={errors.model_name}><input className="orbit-input font-mono" disabled={d} value={S(c.model_name)} onChange={(e) => set({ model_name: e.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="If better, move it to"><select className="orbit-input" disabled={d} value={S(c.promote) || "staging"} onChange={(e) => set({ promote: e.target.value })}><option value="staging">Staging</option><option value="production">Production</option><option value="none">Register only</option></select></Field>
+            <Field label="Min. improvement"><input type="number" step="0.001" className="orbit-input" disabled={d} value={S(c.min_improvement)} onChange={(e) => set({ min_improvement: num(e.target.value) })} /></Field>
+          </div>
+          <p className="text-[11px] text-orbit-subtle">Compared on R² (regression) or F1 macro (classification) with the current production / staging version.</p>
+          <OnError c={c} set={set} d={d} />
+        </>
+      );
+    case "ai_summary":
+      return (
+        <>
+          <Field label="What should the summary say?" error={errors.instructions}><textarea rows={3} disabled={d} className="orbit-input" value={S(c.instructions)} onChange={(e) => set({ instructions: e.target.value })} /></Field>
+          <Field label="Rows given to the model (max 300)"><input type="number" className="orbit-input" disabled={d} value={S(c.max_rows)} onChange={(e) => set({ max_rows: num(e.target.value) })} /></Field>
+          <Check disabled={d} label="Send it as a notification" value={!!c.notify} onChange={(v) => set({ notify: v })} />
+          {!!c.notify && (
+            <>
+              <div className="flex flex-wrap gap-3">{ROLE_OPTIONS.map((r) => <Check key={r.value} disabled={d} label={r.label} value={arr(c.roles).includes(r.value)} onChange={(v) => set({ roles: v ? [...arr(c.roles), r.value] : arr(c.roles).filter((x) => x !== r.value) })} />)}</div>
+              <Field label="Also by e-mail"><input className="orbit-input" disabled={d} placeholder="a@b.com, c@d.com" value={S(c.emails)} onChange={(e) => set({ emails: e.target.value })} /></Field>
+            </>
+          )}
+          <p className="text-[11px] text-orbit-subtle">Every number of the summary is checked against the data. Runs locally with Ollama.</p>
+          <OnError c={c} set={set} d={d} def="warn" />
         </>
       );
     // ── destinations ──
@@ -531,6 +584,18 @@ export function ExtraConfig({ data, upstream, datasets, readOnly, errors, onChan
             <Field label="Rows in the table"><input type="number" className="orbit-input" disabled={d} value={S(c.max_rows)} onChange={(e) => set({ max_rows: num(e.target.value) })} /></Field>
           </div>
           <p className="text-[11px] text-orbit-subtle">Needs ORBIT_SMTP_HOST in .env (the Docker stack includes Mailpit: http://localhost:8025).</p>
+          <OnError c={c} set={set} d={d} />
+        </>
+      );
+    case "saved_query_refresh":
+      return (
+        <>
+          <Field label="Saved query" error={errors.saved_query_id}>
+            <select className="orbit-input" disabled={d} value={S(c.saved_query_id)} onChange={(e) => set({ saved_query_id: e.target.value })}>
+              <option value="">Select…</option>{saved?.map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
+            </select>
+          </Field>
+          <p className="text-[11px] text-orbit-subtle">Runs after the outputs are written; the result snapshot is shown on the dashboard and in SQL Studio.</p>
           <OnError c={c} set={set} d={d} />
         </>
       );

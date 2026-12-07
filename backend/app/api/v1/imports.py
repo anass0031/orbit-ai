@@ -94,5 +94,12 @@ def rediscover(import_id: str, body: DiscoverIn, db: Session = Depends(get_db),
 def ingest(import_id: str, body: IngestIn, db: Session = Depends(get_db),
            user: User = Depends(require("imports.write"))):
     imp = svc.get_import(db, import_id)
+    if body.domain_id:
+        from app.services import domains
+
+        domains.get(db, body.domain_id)  # unknown domain: refused before anything is written
     ds, dv = svc.ingest(db, user, imp, body.dataset_name.strip(), body.description, append=body.mode == "append")
+    if body.domain_id and ds.domain_id is None:
+        ds.domain_id = body.domain_id
+        db.commit()
     return IngestOut(dataset=DatasetOut.model_validate(ds), version=DatasetVersionOut.model_validate(dv))

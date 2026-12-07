@@ -1,4 +1,4 @@
-"""Lifecycle of a long-running run (pipeline and ingestion runs).
+"""Lifecycle of a long-running run (pipeline runs this week; ingestion jobs and ML trainings will reuse it).
 
 Status transitions: queued → running → succeeded | failed | cancelled.
 Log lines are appended to the run row and committed as they happen, so the UI can follow progress live.

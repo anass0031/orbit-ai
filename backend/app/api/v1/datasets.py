@@ -1,4 +1,4 @@
-"""Lakehouse catalogue: datasets, versions, schema, data preview and documentation."""
+"""Lakehouse catalogue: datasets, versions, schema, data preview and access rights."""
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -8,16 +8,28 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require
 from app.core.config import get_settings
+from app.core.errors import NotFound
+from app.core.permissions import ROLES, can_read_dataset
 from app.db.session import get_db
 from app.lakehouse import catalog
 from app.models import Dataset, DatasetVersion, User
 from app.schemas.data import DatasetDetail, DatasetOut, DatasetVersionOut
+from app.services.audit import audit
 
 router = APIRouter(prefix="/datasets", tags=["datasets"])
 
 
+class DatasetUpdate(BaseModel):
+    description: str | None = Field(default=None, max_length=2000)
+    # [] or null = every role; otherwise only these roles (administrators always keep access)
+    allowed_roles: list[Literal["admin", "data_engineer", "analyst"]] | None = None
+
+
 def _readable(db: Session, user: User, dataset_id: str) -> Dataset:
-    return catalog.get_dataset(db, dataset_id)
+    ds = catalog.get_dataset(db, dataset_id)
+    if not can_read_dataset(user.role, ds):
+        raise NotFound("Dataset not found")  # same answer as a missing dataset: no information leak
+    return ds
 
 
 @router.get("", response_model=list[DatasetOut])
@@ -29,8 +41,8 @@ def list_datasets(layer: Literal["bronze", "silver", "gold"] | None = None, q: s
     if q:
         stmt = stmt.where(Dataset.name.contains(q.lower()))
     if tag:
-        return [d for d in db.scalars(stmt.order_by(Dataset.layer, Dataset.name)) if tag in (d.tags or [])]
-    return db.scalars(stmt.order_by(Dataset.layer, Dataset.name)).all()
+        return [d for d in db.scalars(stmt.order_by(Dataset.layer, Dataset.name)) if can_read_dataset(user.role, d) and tag in (d.tags or [])]
+    return [d for d in db.scalars(stmt.order_by(Dataset.layer, Dataset.name)) if can_read_dataset(user.role, d)]
 
 
 @router.get("/{dataset_id}", response_model=DatasetDetail)
@@ -40,6 +52,22 @@ def get_dataset(dataset_id: str, db: Session = Depends(get_db), user: User = Dep
                           .order_by(DatasetVersion.version.desc())).all()
     return DatasetDetail.model_validate({**DatasetOut.model_validate(ds).model_dump(by_alias=True),
                                          "versions": [DatasetVersionOut.model_validate(v) for v in versions]})
+
+
+@router.patch("/{dataset_id}", response_model=DatasetOut, summary="Change the description or the roles allowed to read the dataset")
+def update_dataset(dataset_id: str, body: DatasetUpdate, db: Session = Depends(get_db),
+                   user: User = Depends(require("datasets.access"))):
+    ds = catalog.get_dataset(db, dataset_id)
+    changes = body.model_dump(exclude_unset=True)
+    if "description" in changes:
+        ds.description = (changes["description"] or "").strip() or None
+    if "allowed_roles" in changes:
+        roles = sorted(set(changes["allowed_roles"] or []), key=ROLES.index)
+        ds.allowed_roles = roles or None
+    audit(db, actor=user, action="dataset.access" if "allowed_roles" in changes else "dataset.update", resource_type="dataset",
+          resource_id=ds.id, details={"dataset": ds.qualified_name, **changes})
+    db.commit()
+    return ds
 
 
 @router.get("/{dataset_id}/preview", summary="First rows of a version, read from its Parquet file")
@@ -63,7 +91,7 @@ def charts(dataset_id: str, version: int | None = Query(None, ge=1), measure: st
     return gold_views.charts(db, ds, catalog.get_version(db, ds, version), measure)
 
 
-# ── exploration & documentation ──
+# ── analyst: exploration & documentation ──
 class DocBody(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     tags: list[str] | None = None
@@ -111,9 +139,9 @@ def lineage(dataset_id: str, version: int | None = Query(None, ge=1), db: Sessio
     for other, cur in db.execute(select(Dataset, DatasetVersion).join(DatasetVersion, DatasetVersion.dataset_id == Dataset.id)
                                  .where(DatasetVersion.version == Dataset.current_version, Dataset.id != ds.id)):
         used = [x["version"] for x in cur.lineage or [] if x["dataset_id"] == ds.id]
-        if used:
+        if used and can_read_dataset(user.role, other):
             produced.append({"dataset_id": other.id, "qualified_name": other.qualified_name, "version": cur.version, "from_version": max(used)})
-    return {"dataset": ds.qualified_name, "version": dv.version if dv else None, "sources": (dv.lineage or []) if dv else [],
+    return {"dataset": ds.qualified_name, "version": dv.version if dv else None, "sources": [x for x in (dv.lineage or []) if (src := db.get(Dataset, x["dataset_id"])) and can_read_dataset(user.role, src)] if dv else [],
             "produced": sorted(produced, key=lambda x: x["qualified_name"]), "pipeline_run_id": dv.pipeline_run_id if dv else None,
             "source_import_id": dv.source_import_id if dv else None, "ingestion_run_id": dv.ingestion_run_id if dv else None}
 

@@ -53,4 +53,9 @@ def tick() -> dict:
 
     with SessionLocal() as db:
         pipelines = automation.tick(db, now)
-    return {"started": len(started), "pipelines": pipelines}
+    # analysts' scheduled reports and data alerts
+    from app.services import subscriptions
+
+    with SessionLocal() as db:
+        reports = subscriptions.tick(db, now)
+    return {"started": len(started), "pipelines": pipelines, "reports": reports}

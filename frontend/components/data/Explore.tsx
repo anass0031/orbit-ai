@@ -18,7 +18,7 @@ function Mini({ data, x, y }: { data: Record<string, unknown>[]; x: string; y: s
     <ResponsiveContainer width="100%" height={70}>
       <BarChart data={data} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
         <XAxis dataKey={x} hide />
-        <Tooltip contentStyle={{ background: "#151F32", border: "1px solid #1E293B", borderRadius: 8, fontSize: 11 }} labelStyle={{ color: "#94A3B8" }} />
+        <Tooltip contentStyle={{ background: "rgb(var(--orbit-card))", border: "1px solid rgb(var(--orbit-border))", borderRadius: 8, fontSize: 11 }} labelStyle={{ color: "rgb(var(--orbit-nav))" }} />
         <Bar dataKey={y} fill="#795CFF" radius={[2, 2, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
@@ -28,15 +28,15 @@ function Mini({ data, x, y }: { data: Record<string, unknown>[]; x: string; y: s
 function ColumnCard({ c, rows }: { c: ColumnProfile; rows: number }) {
   return (
     <div className="p-3 rounded-lg bg-orbit-bg border border-orbit-border">
-      <div className="flex items-center gap-2"><span className="font-mono text-xs text-white truncate">{c.display_name ?? c.name}</span><Badge className="text-[10px]">{c.role === "foreign_key" ? "name" : c.role === "primary_key" ? "key" : c.role === "identifier" ? "identifier" : c.type}</Badge>
+      <div className="flex items-center gap-2"><span className="font-mono text-xs text-orbit-text truncate">{c.display_name ?? c.name}</span><Badge className="text-[10px]">{c.role === "foreign_key" ? "name" : c.role === "primary_key" ? "key" : c.role === "identifier" ? "identifier" : c.type}</Badge>
         {c.unique && <Badge tone="cyan" className="text-[10px]">unique</Badge>}</div>
       {c.description && <div className="text-[11px] text-orbit-muted mt-1">{c.description}</div>}
       {c.dimension && <div className="text-[11px] text-orbit-muted mt-1 truncate">{c.label_column} from {c.dimension}</div>}
       <div className="grid grid-cols-3 gap-1 mt-2 text-[11px]">
-        <div><div className="text-orbit-subtle">empty</div><div className={cn("font-mono", c.null_pct > 20 ? "text-orbit-amber" : "text-white")}>{c.null_pct}%</div></div>
-        <div><div className="text-orbit-subtle">distinct</div><div className="font-mono text-white">{compact(c.distinct)}</div></div>
-        {c.mean != null ? <div><div className="text-orbit-subtle">mean</div><div className="font-mono text-white">{fmt(c.mean)}</div></div>
-          : c.avg_length != null ? <div><div className="text-orbit-subtle">avg length</div><div className="font-mono text-white">{fmt(c.avg_length)}</div></div> : <div />}
+        <div><div className="text-orbit-subtle">empty</div><div className={cn("font-mono", c.null_pct > 20 ? "text-orbit-amber" : "text-orbit-text")}>{c.null_pct}%</div></div>
+        <div><div className="text-orbit-subtle">distinct</div><div className="font-mono text-orbit-text">{compact(c.distinct)}</div></div>
+        {c.mean != null ? <div><div className="text-orbit-subtle">mean</div><div className="font-mono text-orbit-text">{fmt(c.mean)}</div></div>
+          : c.avg_length != null ? <div><div className="text-orbit-subtle">avg length</div><div className="font-mono text-orbit-text">{fmt(c.avg_length)}</div></div> : <div />}
         {c.min !== undefined && <div className="col-span-3 text-orbit-muted font-mono truncate">min {fmt(c.min)} · max {fmt(c.max)}{c.median != null ? ` · median ${fmt(c.median)}` : ""}</div>}
       </div>
       {c.histogram && <Mini data={c.histogram.map((h) => ({ ...h, label: `${fmt(h.from)} – ${fmt(h.to)}` }))} x="label" y="count" />}
@@ -96,7 +96,7 @@ export function DiffPanel({ ds }: { ds: DatasetDetail }) {
         <Field label="Key columns (optional)" className="flex-1 min-w-[240px]">
           <div className="flex flex-wrap gap-1">{ds.schema.filter((c) => !c.metadata).map((c) => (
             <button key={c.name} onClick={() => setKeys((k) => (k.includes(c.name) ? k.filter((x) => x !== c.name) : [...k, c.name]))}
-              className={cn("px-2 py-0.5 rounded text-[11px] font-mono border", keys.includes(c.name) ? "bg-orbit-purple/20 border-orbit-purple/40 text-white" : "border-orbit-border text-orbit-muted")}>{c.name}</button>
+              className={cn("px-2 py-0.5 rounded text-[11px] font-mono border", keys.includes(c.name) ? "bg-orbit-purple/20 border-orbit-purple/40 text-orbit-text" : "border-orbit-border text-orbit-muted")}>{c.name}</button>
           ))}</div>
         </Field>
         <Button variant="primary" loading={busy} onClick={run}>Compare</Button>
@@ -104,7 +104,7 @@ export function DiffPanel({ ds }: { ds: DatasetDetail }) {
       {err ? <ErrorState error={err} className="mt-3" /> : res && (
         <div className="mt-4 space-y-3">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-center">
-            {[["rows", `${compact(res.rows_from)} → ${compact(res.rows_to)}`, "text-white"], ["added", res.counts?.added, "text-orbit-green"], ["removed", res.counts?.removed, "text-orbit-redLight"],
+            {[["rows", `${compact(res.rows_from)} → ${compact(res.rows_to)}`, "text-orbit-text"], ["added", res.counts?.added, "text-orbit-green"], ["removed", res.counts?.removed, "text-orbit-redLight"],
               ["changed", res.counts?.changed ?? "—", "text-orbit-amber"], ["unchanged", res.counts?.unchanged, "text-orbit-muted"]].map(([k, v, cls]) => (
               <div key={k as string} className="p-2 rounded-lg bg-orbit-bg border border-orbit-border"><div className="orbit-label">{k}</div><div className={cn("text-lg font-bold", cls as string)}>{typeof v === "number" ? v.toLocaleString() : v}</div></div>
             ))}
@@ -141,7 +141,7 @@ export function DocsPanel({ ds, onSaved }: { ds: DatasetDetail; onSaved: () => v
     try {
       await api(`/datasets/${ds.id}/documentation`, { method: "PUT", body: { description: desc, tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
         columns: Object.fromEntries(ds.schema.filter((c) => !c.metadata).map((c) => [c.name, cols[c.name] || ""])) } });
-      notify("Documentation saved — the catalogue search uses it");
+      notify("Documentation saved — search and the AI analyst use it");
       onSaved();
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : String(e));
@@ -151,7 +151,7 @@ export function DocsPanel({ ds, onSaved }: { ds: DatasetDetail; onSaved: () => v
   };
   return (
     <Card>
-      <CardHeader title="Documentation" subtitle="What the dataset and each column mean. Used by the catalogue search."
+      <CardHeader title="Documentation" subtitle="What the dataset and each column mean. Used by the catalogue search and by the AI analyst."
         right={edit ? <Button size="sm" variant="primary" icon={Save} loading={busy} onClick={save}>Save</Button> : undefined} />
       {err && <InlineAlert tone="red" className="mb-3">{err}</InlineAlert>}
       <div className="grid md:grid-cols-2 gap-3">
@@ -161,7 +161,7 @@ export function DocsPanel({ ds, onSaved }: { ds: DatasetDetail; onSaved: () => v
       <div className="mt-3 space-y-1.5">
         {ds.schema.filter((c) => !c.metadata).map((c) => (
           <div key={c.name} className="grid grid-cols-[200px_90px_1fr] gap-2 items-center">
-            <span className="font-mono text-xs text-white truncate">{c.name}</span><span className="text-[11px] text-orbit-subtle">{c.type}</span>
+            <span className="font-mono text-xs text-orbit-text truncate">{c.name}</span><span className="text-[11px] text-orbit-subtle">{c.type}</span>
             <input disabled={!edit} className="orbit-input !py-1 !text-xs" placeholder="what this column means, its unit…" value={cols[c.name] || ""} onChange={(e) => setCols({ ...cols, [c.name]: e.target.value })} />
           </div>
         ))}

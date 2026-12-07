@@ -1,0 +1,73 @@
+{
+  "bronze": {
+    "categories": 6,
+    "fournisseurs": 12,
+    "produits": 40,
+    "magasins": 5,
+    "clients": 612,
+    "commandes": 4030,
+    "lignes_commande": 6685,
+    "paiements": 4075
+  },
+  "silver": {
+    "clients": 600,
+    "commandes": 4000,
+    "lignes_commande": 6655,
+    "lignes_ecartees": {
+      "quantite_invalide": 20,
+      "produit_manquant": 10
+    },
+    "statuts": {
+      "livree": 3134,
+      "annulee": 321,
+      "retournee": 298,
+      "en_cours": 247
+    },
+    "emails_nuls": 15,
+    "emails_invalides": 8,
+    "villes_nulles": 10,
+    "commandes_client_nul": 15,
+    "commandes_client_inconnu": 10,
+    "produits_sans_prix": 2
+  },
+  "gold": {
+    "ca_net_livre": 4063214.0,
+    "commandes_livrees": 3125,
+    "ca_par_mois": {
+      "2025-01": 168647.85,
+      "2025-02": 148763.9,
+      "2025-03": 160638.7,
+      "2025-04": 156661.75,
+      "2025-05": 190505.45,
+      "2025-06": 235463.25,
+      "2025-07": 177491.6,
+      "2025-08": 229712.7,
+      "2025-09": 242876.45,
+      "2025-10": 272000.7,
+      "2025-11": 358238.4,
+      "2025-12": 337673.6,
+      "2026-01": 197404.05,
+      "2026-02": 206887.65,
+      "2026-03": 274178.65,
+      "2026-04": 204842.4,
+      "2026-05": 265002.95,
+      "2026-06": 236223.95
+    },
+    "top_villes": {
+      "Casablanca": 1096019.7,
+      "Rabat": 553546.9,
+      "Marrakech": 523806.0,
+      "Tanger": 460418.6,
+      "Fès": 294626.6
+    },
+    "ca_par_categorie": {
+      "Électronique": 1653367.9,
+      "Informatique": 856950.6,
+      "Mode": 681046.25,
+      "Maison": 642897.15,
+      "Épicerie fine": 100372.65,
+      "Beauté": 98935.9,
+      "Unknown": 29643.55
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Transformation, quality and destination nodes added to the visual ETL (all run after the DuckDB lockdown).
+"""Transformation, quality, ML and destination nodes added to the visual ETL (all run after the DuckDB lockdown).
 
 Each builder receives the engine, the node and its upstream keys, and materialises the node's table. Destination
 nodes only check their configuration here (so mistakes are shown at validation time) and pass their input through;
@@ -360,6 +360,7 @@ def window(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
 
 
 def scd2(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    from app.core.permissions import can_read_dataset
     from app.lakehouse import catalog
 
     nid, c = node["id"], node.get("config", {})
@@ -376,6 +377,8 @@ def scd2(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
     eff = "current_timestamp::TIMESTAMP" if (c.get("effective") or "run_time") == "run_time" else "CAST(" + eng.sql_text(nid, "{{run_date}}", "effective") + " AS TIMESTAMP)"
     src = eng._table(ups[0])
     ds = catalog.find_dataset(eng.db, layer, name)
+    if ds is not None and eng.role and not can_read_dataset(eng.role, ds):
+        raise NodeError(nid, f"Your role cannot read {ds.qualified_name}", "target_name")
     on = " AND ".join(f"s.{k} IS NOT DISTINCT FROM c.{k}" for k in kq)
     new_cols = f"{eff} AS valid_from, NULL::TIMESTAMP AS valid_to, TRUE AS is_current"
     if ds is None or not ds.current_version:
@@ -548,6 +551,59 @@ def branch(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
     return res
 
 
+# ── ML ──────────────────────────────────────────────────────────────────
+def find_model(db, name: str, stage: str | None, version=None):
+    from sqlalchemy import select
+
+    from app.models import ModelVersion
+
+    q = select(ModelVersion).where(ModelVersion.name == name)
+    if version:
+        q = q.where(ModelVersion.version == int(version))
+    elif stage and stage != "latest":
+        q = q.where(ModelVersion.stage == stage)
+    return db.scalar(q.order_by(ModelVersion.version.desc()).limit(1))
+
+
+def ml_scoring(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    import io
+
+    import joblib
+
+    from app.lakehouse.storage import get_storage
+    from app.services.ml import _prepare
+
+    nid, c = node["id"], node.get("config", {})
+    sch = _schema(eng, ups)
+    name, stage = c.get("model_name") or "", c.get("stage") or "production"
+    mv = find_model(eng.db, name, stage, c.get("version"))
+    if mv is None:
+        raise NodeError(nid, f"No {stage} version of model '{name}' in the registry" if name else "Choose a registered model", "model_name")
+    out = c.get("output_column") or "prediction"
+    ident(nid, out, "output_column")
+    bundle = joblib.load(io.BytesIO(get_storage().get_bytes(mv.artifact_location)))
+    missing = [f for f in bundle["features"] if f not in sch]
+    if missing:
+        raise NodeError(nid, f"The model needs column(s) {', '.join(missing)}", "model_name")
+    table = eng.arrow(ups[0])
+    df = table.to_pandas()
+    classification = bundle.get("task") == "classification"
+    if len(df):
+        X, _ = _prepare(df, bundle["features"])
+        pred = bundle["pipeline"].predict(X)
+        preds = [str(p) for p in pred] if classification else [float(p) for p in pred]
+        table = table.append_column(out, pa.array(preds, pa.string() if classification else pa.float64()))
+        if classification and c.get("probability") and hasattr(bundle["pipeline"], "predict_proba"):
+            table = table.append_column(f"{out}_probability", pa.array([float(max(p)) for p in bundle["pipeline"].predict_proba(X)]))
+    else:
+        table = table.append_column(out, pa.array([], pa.string() if classification else pa.float64()))
+        if classification and c.get("probability"):
+            table = table.append_column(f"{out}_probability", pa.array([], pa.float64()))
+    res = eng.load_arrow(nid, table)
+    res.message = f"{mv.name} v{mv.version} ({mv.stage})"
+    return res
+
+
 # ── destinations: configuration checks, data passes through ─────────────
 def _pass(eng: DuckDBEngine, nid: str, ups: list[str], message: str | None = None) -> NodeResult:
     res = eng._materialise(nid, f"SELECT * FROM {eng._table(ups[0])}")
@@ -651,11 +707,48 @@ def email_report(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
     return _pass(eng, nid, ups, f"to {', '.join(to[:3])}{'…' if len(to) > 3 else ''}")
 
 
+def saved_query_refresh(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    from app.models import SQLQuery
+
+    nid, c = node["id"], node.get("config", {})
+    q = eng.db.get(SQLQuery, c.get("saved_query_id") or "")
+    if q is None or not q.is_saved:
+        raise NodeError(nid, "Choose a saved SQL Studio query", "saved_query_id")
+    return _pass(eng, nid, ups, f"refresh “{q.title}”")
+
+
+def ml_train(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    from app.models import Experiment
+    from app.services.ml import NAME_RE
+
+    nid, c = node["id"], node.get("config", {})
+    e = eng.db.get(Experiment, c.get("experiment_id") or "")
+    if e is None:
+        raise NodeError(nid, "Choose an experiment to use as template (its model, target, features and parameters)", "experiment_id")
+    sch = _schema(eng, ups)
+    missing = [f for f in [e.target, *e.features] if f not in sch]
+    if missing:
+        raise NodeError(nid, f"The dataset written upstream lacks column(s) used by the template: {', '.join(missing)}", "experiment_id")
+    if not NAME_RE.match(c.get("model_name") or ""):
+        raise NodeError(nid, "Model name: lowercase letters, digits, '_' or '-'", "model_name")
+    if (c.get("promote") or "staging") not in ("none", "staging", "production"):
+        raise NodeError(nid, "Promote must be none, staging or production", "promote")
+    return _pass(eng, nid, ups, f"{e.model_type} → {c.get('model_name')}")
+
+
+def ai_summary(eng: DuckDBEngine, node: dict, ups: list[str]) -> NodeResult:
+    nid, c = node["id"], node.get("config", {})
+    if len(c.get("instructions") or "") > 1000:
+        raise NodeError(nid, "Instructions are limited to 1,000 characters", "instructions")
+    return _pass(eng, nid, ups, "summary by the local model")
+
+
 BUILDERS = {
     "clean": clean, "fill_missing": fill_missing, "derived_column": derived_column, "split_column": split_column,
     "merge_columns": merge_columns, "lookup": lookup, "sort_limit": sort_limit, "pivot": pivot, "unpivot": unpivot,
     "window": window, "scd2": scd2, "surrogate_key": surrogate_key, "python": python,
     "schema_check": schema_check, "data_compare": data_compare, "anomaly_detection": anomaly_detection, "branch": branch,
+    "ml_scoring": ml_scoring, "ml_train": ml_train, "ai_summary": ai_summary,
     "export_file": export_file, "database_output": database_output, "rest_output": rest_output,
-    "kafka_output": kafka_output, "warehouse_publish": warehouse_publish, "email_report": email_report,
+    "kafka_output": kafka_output, "warehouse_publish": warehouse_publish, "email_report": email_report, "saved_query_refresh": saved_query_refresh,
 }
